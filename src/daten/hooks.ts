@@ -76,18 +76,23 @@ export function useTicketLage(): TicketLage | undefined {
   return useLive(async () => {
     const letzteSitzung = await db.sitzungen.orderBy('start').last();
     const offeneSitzung = letzteSitzung?.ende === null ? letzteSitzung : undefined;
-    const aktive = await db.tickets.where('status').anyOf('offen', 'ruht').toArray();
-    const laufendesTicket = offeneSitzung ? aktive.find((t) => t.id === offeneSitzung.ticketId) : undefined;
-    const pausiertesTicket = aktive.find((t) => t.status === 'offen' && t.vorPauseAktiv);
-    const sitzungen = await db.sitzungen.where('ticketId').anyOf(aktive.map((t) => t.id)).toArray();
+    // Nur Tickets, an denen in den letzten 14 Tagen gearbeitet wurde; ältere setzt du über die Nummer fort.
+    // So bleibt das Lesen auch nach Jahren schnell.
+    const grenze = new Date(Date.now() - 14 * 24 * 3_600_000).toISOString();
+    const juengste = await db.sitzungen.where('start').aboveOrEqual(grenze).toArray();
+    const offene = await db.tickets.where('status').equals('offen').toArray();
+    const ids = [...new Set([...juengste.map((s) => s.ticketId), ...offene.map((t) => t.id)])];
+    const tickets = (await db.tickets.bulkGet(ids)).filter((t): t is Ticket => !!t && t.status !== 'abgeschlossen');
+    const laufendesTicket = offeneSitzung ? tickets.find((t) => t.id === offeneSitzung.ticketId) : undefined;
+    const pausiertesTicket = tickets.find((t) => t.status === 'offen' && t.vorPauseAktiv);
+    // Für die Gesamtzeit alle Sitzungen dieser Tickets, auch ältere.
+    const sitzungen = await db.sitzungen.where('ticketId').anyOf(tickets.map((t) => t.id)).toArray();
     const sitzungenJeTicket = new Map<string, Sitzung[]>();
     for (const s of sitzungen) sitzungenJeTicket.set(s.ticketId, [...(sitzungenJeTicket.get(s.ticketId) ?? []), s]);
     const letzteAktivitaet = (t: Ticket) =>
       (sitzungenJeTicket.get(t.id) ?? []).reduce((m, s) => (s.start > m ? s.start : m), t.erstelltAm);
-    // Nur Tickets, an denen in den letzten 14 Tagen gearbeitet wurde; ältere setzt du über die Nummer fort.
-    const grenze = new Date(Date.now() - 14 * 24 * 3_600_000).toISOString();
-    const ruhende = aktive
-      .filter((t) => t.status === 'ruht' || (t.status === 'offen' && t !== laufendesTicket && t !== pausiertesTicket))
+    const ruhende = tickets
+      .filter((t) => t !== laufendesTicket && t !== pausiertesTicket)
       .filter((t) => letzteAktivitaet(t) >= grenze)
       .sort((a, b) => letzteAktivitaet(b).localeCompare(letzteAktivitaet(a)));
     let letzteKategorieId: string | undefined;
