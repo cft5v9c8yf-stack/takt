@@ -767,3 +767,7 @@ a.knopf {
   font-size: 14px;
   color: var(--muted);
 }
+.pause-nachtragen {
+  display: flex;
+  margin: 6px auto 0;
+}

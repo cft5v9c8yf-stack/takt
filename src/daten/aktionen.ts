@@ -10,11 +10,24 @@ import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, 
 
 /** Beim ersten Start: Einstellungen und zwei Kategorien anlegen. */
 export async function initialisiere(jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<void> {
-  await db.transaction('rw', db.einstellungen, db.kategorien, async () => {
-    if (await db.einstellungen.get('standard')) return;
-    await db.einstellungen.put(standardEinstellungen(datumVon(jetzt)));
-    if ((await db.kategorien.count()) === 0) await db.kategorien.bulkPut(standardKategorien(neueId));
+  await db.transaction('rw', [db.einstellungen, db.kategorien, db.tage, db.abschnitte], async () => {
+    if (!(await db.einstellungen.get('standard'))) {
+      await db.einstellungen.put(standardEinstellungen(datumVon(jetzt)));
+      if ((await db.kategorien.count()) === 0) await db.kategorien.bulkPut(standardKategorien(neueId));
+    }
+    await kontoStartNachziehen(jetzt, db);
   });
+}
+
+/**
+ * Solange noch gar nichts eingetragen ist, beginnt das Überstundenkonto heute. Wer die App
+ * am Vorabend nur ansieht, hat sonst am ersten Arbeitstag einen leeren Tag mit −Soll im Konto.
+ */
+async function kontoStartNachziehen(jetzt: number, db: StundenbuchDB): Promise<void> {
+  if ((await db.abschnitte.count()) > 0 || (await db.tage.count()) > 0) return;
+  const einst = await db.einstellungen.get('standard');
+  const heute = datumVon(jetzt);
+  if (einst && einst.kontoStart < heute) await db.einstellungen.put({ ...einst, kontoStart: heute });
 }
 
 /** Bittet den Browser, die Daten nicht von sich aus zu löschen. */
@@ -74,7 +87,8 @@ const STEMPEL_TABELLEN = (db: StundenbuchDB) => [db.tage, db.abschnitte, db.tick
  * Gibt zurück, womit sich die Aktion rückgängig machen lässt.
  */
 export async function stempeln(aktion: Aktion, jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<Op[]> {
-  return db.transaction('rw', STEMPEL_TABELLEN(db), async () => {
+  return db.transaction('rw', [...STEMPEL_TABELLEN(db), db.einstellungen], async () => {
+    await kontoStartNachziehen(jetzt, db);
     const lage = await ladeLage(jetzt, db);
     let a = aktion;
     if (a.art === 'ticketStarten' && !a.bestehend) {

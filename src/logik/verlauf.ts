@@ -117,3 +117,54 @@ export function zeitleistenBereich(datum: string, zeiten: number[]): { von: numb
   }
   return { von, bis };
 }
+
+/** Ein geplanter Eintrag ins Änderungsprotokoll: angelegt (nur neu), gelöscht (nur alt) oder geändert. */
+export type Plan =
+  | { objekt: 'Abschnitt'; alt?: Abschnitt; neu?: Abschnitt }
+  | { objekt: 'Sitzung'; alt?: Sitzung; neu?: Sitzung };
+
+/**
+ * Vergessene Pause nachtragen: Die Arbeitszeit, in der die Pause liegt, wird an der Pause
+ * geteilt; Ticketzeiten in dieser Spanne werden ebenso gekürzt, geteilt oder entfernt.
+ * Eine laufende Arbeit oder Ticketzeit läuft nach der Pause weiter.
+ */
+export function planePauseEinfuegen(
+  abschnitte: Abschnitt[],
+  sitzungen: Sitzung[],
+  von: number,
+  bis: number,
+  jetzt: number,
+  neueId: () => string,
+): { ok: true; plan: Plan[] } | { ok: false; fehler: string } {
+  if (!(bis > von)) return { ok: false, fehler: 'Die Pause muss nach ihrem Beginn enden.' };
+  if (bis > jetzt) return { ok: false, fehler: 'Die Pause liegt in der Zukunft.' };
+  const ende = (e: { ende: string | null }) => (e.ende ? Date.parse(e.ende) : jetzt);
+  const a = abschnitte.find((x) => x.art === 'arbeit' && Date.parse(x.start) < von && ende(x) > bis);
+  if (!a) {
+    const drin = abschnitte.some((x) => x.art === 'arbeit' && Date.parse(x.start) <= von && ende(x) >= bis);
+    return {
+      ok: false,
+      fehler: drin
+        ? 'Die Pause muss nach dem Beginn und vor dem Ende der Arbeitszeit liegen.'
+        : 'In dieser Zeit warst du nicht durchgehend eingestempelt.',
+    };
+  }
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const plan: Plan[] = [
+    { objekt: 'Abschnitt', alt: a, neu: { ...a, ende: iso(von) } },
+    { objekt: 'Abschnitt', neu: { id: neueId(), datum: a.datum, art: 'pause', start: iso(von), ende: iso(bis) } },
+    { objekt: 'Abschnitt', neu: { id: neueId(), datum: a.datum, art: 'arbeit', start: iso(bis), ende: a.ende } },
+  ];
+  for (const s of sitzungen) {
+    const s0 = Date.parse(s.start);
+    const s1 = ende(s);
+    if (s1 <= von || s0 >= bis) continue; // berührt die Pause nicht
+    if (s0 >= von && s1 <= bis && s.ende !== null) plan.push({ objekt: 'Sitzung', alt: s }); // ganz in der Pause
+    else if (s0 < von && (s1 > bis || s.ende === null)) {
+      plan.push({ objekt: 'Sitzung', alt: s, neu: { ...s, ende: iso(von) } });
+      plan.push({ objekt: 'Sitzung', neu: { id: neueId(), ticketId: s.ticketId, start: iso(bis), ende: s.ende } });
+    } else if (s0 < von) plan.push({ objekt: 'Sitzung', alt: s, neu: { ...s, ende: iso(von) } });
+    else plan.push({ objekt: 'Sitzung', alt: s, neu: { ...s, start: iso(bis) } });
+  }
+  return { ok: true, plan };
+}

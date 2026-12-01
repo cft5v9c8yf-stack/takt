@@ -22,6 +22,20 @@ describe('Datenbank', () => {
     expect(await db.kategorien.count()).toBe(2);
   });
 
+  it('lässt das Konto erst mit dem ersten Eintrag beginnen', async () => {
+    // Am Vorabend nur angesehen, am nächsten Morgen zum ersten Mal gestempelt.
+    await stempeln({ art: 'beginnen', ort: 'buero' }, um('2026-12-02', '07:30'), db);
+    expect((await db.einstellungen.get('standard'))?.kontoStart).toBe('2026-12-02');
+    // Danach bleibt der Kontostart stehen.
+    await initialisiere(um('2026-12-05', '08:00'), db);
+    expect((await db.einstellungen.get('standard'))?.kontoStart).toBe('2026-12-02');
+  });
+
+  it('zieht den Kontostart beim Öffnen nach, solange nichts eingetragen ist', async () => {
+    await initialisiere(um('2026-12-03', '06:00'), db);
+    expect((await db.einstellungen.get('standard'))?.kontoStart).toBe('2026-12-03');
+  });
+
   it('stempelt einen Tag ohne Protokolleinträge', async () => {
     await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um(D, '07:30'), db);
     await stempeln({ art: 'pause' }, um(D, '12:00'), db);

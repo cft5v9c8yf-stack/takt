@@ -130,6 +130,11 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
             Urlaub, krank …
           </button>
         </div>
+        {abschnitte.some((a) => a.art === 'arbeit') && (
+          <button type="button" className="textknopf pause-nachtragen" onClick={() => setNachtragen({ datum, art: 'pause' })}>
+            Pause vergessen? Hier nachtragen
+          </button>
+        )}
       </section>
 
       <section className="letzte-tage" aria-labelledby="letzte-titel">

@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useStempel } from '../../app/Stempel';
 import { korrigiere, speichereEinstellungen, type Korrektur } from '../../daten/aktionen';
-import { neueId } from '../../daten/db';
+import { db, neueId } from '../../daten/db';
 import type { Grunddaten } from '../../daten/hooks';
 import { pruefeAbschnitt } from '../../logik/pruefung';
 import type { Ort, Tag, TagTyp } from '../../logik/typen';
-import { planeNachtrag, tageFuerTyp, type PauseEingabe } from '../../logik/verlauf';
-import { datumVon, kurzesDatum, wochentag } from '../../logik/zeit';
+import { planeNachtrag, planePauseEinfuegen, tageFuerTyp, type PauseEingabe } from '../../logik/verlauf';
+import { datumVon, kurzesDatum, plusTage, wochentag, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { IconSchliessen } from '../../ui/Icons';
 
-export type NachtragArt = 'arbeitszeit' | 'tagestyp';
+export type NachtragArt = 'arbeitszeit' | 'pause' | 'tagestyp';
 
 const TYPEN: [TagTyp, string][] = [
   ['arbeit', 'Arbeitstag'],
@@ -21,7 +21,7 @@ const TYPEN: [TagTyp, string][] = [
 ];
 
 /**
- * Einen vergangenen Tag nachtragen: Arbeitszeit mit Pausen und Ort, oder einen Tagestyp
+ * Nachtragen: Arbeitszeit mit Pausen und Ort, eine vergessene Pause, oder einen Tagestyp
  * (Urlaub und krank auch für einen Zeitraum). Alles steht im Änderungsprotokoll.
  */
 export function NachtragenBlatt({
@@ -46,12 +46,14 @@ export function NachtragenBlatt({
   const [beginn, setBeginn] = useState('08:00');
   const [ende, setEnde] = useState('16:30');
   const [pausen, setPausen] = useState<PauseEingabe[]>([{ von: '12:00', bis: '12:30' }]);
+  const [pauseVon, setPauseVon] = useState('12:00');
+  const [pauseBis, setPauseBis] = useState('12:30');
   const [kontoFrueher, setKontoFrueher] = useState(true);
   const [fehler, setFehler] = useState<string | null>(null);
 
   const zeitraum = art === 'tagestyp' && (typ === 'urlaub' || typ === 'krank');
   const frueheste = zeitraum && bis < datum ? bis : datum;
-  const vorKonto = frueheste < g.einst.kontoStart;
+  const vorKonto = art !== 'pause' && frueheste < g.einst.kontoStart;
 
   const speichern = async () => {
     setFehler(null);
@@ -60,7 +62,23 @@ export function NachtragenBlatt({
     const korrekturen: Korrektur[] = [];
     let meldung: string;
 
-    if (art === 'arbeitszeit') {
+    if (art === 'pause') {
+      const sitzungen = await db.sitzungen
+        .where('start')
+        .between(new Date(zeitpunkt(plusTage(datum, -1))).toISOString(), new Date(zeitpunkt(plusTage(datum, 2))).toISOString())
+        .toArray();
+      const plan = planePauseEinfuegen(
+        g.abschnitte.filter((a) => a.datum === datum),
+        sitzungen,
+        zeitpunkt(datum, pauseVon),
+        zeitpunkt(datum, pauseBis),
+        jetzt,
+        neueId,
+      );
+      if (!plan.ok) return setFehler(plan.fehler);
+      korrekturen.push(...plan.plan);
+      meldung = `Pause von ${pauseVon.replace(/^0/, '')} bis ${pauseBis.replace(/^0/, '')} eingetragen.`;
+    } else if (art === 'arbeitszeit') {
       const plan = planeNachtrag(datum, beginn, ende, pausen, neueId);
       if (!plan.ok) return setFehler(plan.fehler);
       const vorhanden = g.abschnitte.filter((a) => a.datum === datum);
@@ -102,11 +120,14 @@ export function NachtragenBlatt({
   };
 
   return (
-    <Blatt titel="Tag nachtragen" onSchliessen={onSchliessen}>
+    <Blatt titel="Nachtragen" onSchliessen={onSchliessen}>
       <div className="stapel">
         <div className="umschalter" role="group" aria-label="Was nachtragen">
           <button type="button" aria-pressed={art === 'arbeitszeit'} onClick={() => setArt('arbeitszeit')}>
             Arbeitszeit
+          </button>
+          <button type="button" aria-pressed={art === 'pause'} onClick={() => setArt('pause')}>
+            Pause
           </button>
           <button type="button" aria-pressed={art === 'tagestyp'} onClick={() => setArt('tagestyp')}>
             Urlaub, krank …
@@ -154,6 +175,24 @@ export function NachtragenBlatt({
               </button>
             ))}
           </div>
+        )}
+
+        {art === 'pause' && (
+          <>
+            <div className="zeitpaar">
+              <label className="feld">
+                <span>Pause von</span>
+                <input className="eingabe zeit-gross" type="time" value={pauseVon} onChange={(e) => setPauseVon(e.target.value)} />
+              </label>
+              <label className="feld">
+                <span>bis</span>
+                <input className="eingabe zeit-gross" type="time" value={pauseBis} onChange={(e) => setPauseBis(e.target.value)} />
+              </label>
+            </div>
+            <p className="neben klein">
+              Die Arbeitszeit wird an der Pause geteilt. Lief in der Zeit ein Ticket, wird seine Zeit genauso gekürzt.
+            </p>
+          </>
         )}
 
         {art === 'arbeitszeit' && (
@@ -220,7 +259,7 @@ export function NachtragenBlatt({
           </p>
         )}
         <button type="button" className="knopf knopf-haupt" onClick={speichern}>
-          {art === 'arbeitszeit' ? 'Arbeitszeit eintragen' : 'Tag eintragen'}
+          {art === 'arbeitszeit' ? 'Arbeitszeit eintragen' : art === 'pause' ? 'Pause eintragen' : 'Tag eintragen'}
         </button>
       </div>
     </Blatt>

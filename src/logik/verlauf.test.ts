@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baueAblauf, planeNachtrag, tageFuerTyp, zeitleistenBereich } from './verlauf';
+import { baueAblauf, planeNachtrag, planePauseEinfuegen, tageFuerTyp, zeitleistenBereich } from './verlauf';
 import { ab, einst, id, iso, sitz, um } from './testhilfe';
 import type { Ticket } from './typen';
 
@@ -68,5 +68,54 @@ describe('Zeitleiste', () => {
   it('reicht von 7:30 bis 16:30 und weiter, wenn nötig', () => {
     expect(zeitleistenBereich(D, [um(D, '08:00'), um(D, '16:00')])).toEqual({ von: um(D, '07:30'), bis: um(D, '16:30') });
     expect(zeitleistenBereich(D, [um(D, '06:50'), um(D, '17:10')])).toEqual({ von: um(D, '06:30'), bis: um(D, '17:30') });
+  });
+});
+
+describe('Vergessene Pause nachtragen', () => {
+  const tag = [ab('arbeit', D, '07:30', '16:00')];
+
+  it('teilt die Arbeitszeit an der Pause', () => {
+    const r = planePauseEinfuegen(tag, [], um(D, '12:00'), um(D, '12:30'), um(D, '18:00'), id);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.plan.map((p) => [p.objekt, p.alt ? 'alt' : '', p.neu?.start, p.neu?.ende])).toEqual([
+      ['Abschnitt', 'alt', iso(D, '07:30'), iso(D, '12:00')],
+      ['Abschnitt', '', iso(D, '12:00'), iso(D, '12:30')],
+      ['Abschnitt', '', iso(D, '12:30'), iso(D, '16:00')],
+    ]);
+  });
+
+  it('lässt eine laufende Arbeit und ein laufendes Ticket nach der Pause weiterlaufen', () => {
+    const laufend = [ab('arbeit', D, '07:30', null)];
+    const s = [sitz('t', D, '11:00', null)];
+    const r = planePauseEinfuegen(laufend, s, um(D, '12:00'), um(D, '12:30'), um(D, '13:00'), id);
+    if (!r.ok) throw new Error(r.fehler);
+    expect(r.plan.filter((p) => p.neu?.ende === null).map((p) => [p.objekt, p.neu!.start])).toEqual([
+      ['Abschnitt', iso(D, '12:30')],
+      ['Sitzung', iso(D, '12:30')],
+    ]);
+  });
+
+  it('kürzt, teilt oder entfernt Ticketzeiten in der Pause', () => {
+    const s = [sitz('a', D, '11:40', '12:10'), sitz('b', D, '12:05', '12:20'), sitz('c', D, '12:20', '13:00')];
+    const r = planePauseEinfuegen(tag, s, um(D, '12:00'), um(D, '12:30'), um(D, '18:00'), id);
+    if (!r.ok) throw new Error(r.fehler);
+    const sitzungen = r.plan.filter((p) => p.objekt === 'Sitzung');
+    expect(sitzungen.map((p) => [p.alt?.ticketId, p.neu ? `${p.neu.start}–${p.neu.ende}` : 'gelöscht'])).toEqual([
+      ['a', `${iso(D, '11:40')}–${iso(D, '12:00')}`],
+      ['b', 'gelöscht'],
+      ['c', `${iso(D, '12:30')}–${iso(D, '13:00')}`],
+    ]);
+  });
+
+  it('meldet, wenn die Pause nicht in einer Arbeitszeit liegt', () => {
+    expect(planePauseEinfuegen(tag, [], um(D, '16:30'), um(D, '17:00'), um(D, '18:00'), id)).toEqual({
+      ok: false,
+      fehler: 'In dieser Zeit warst du nicht durchgehend eingestempelt.',
+    });
+    expect(planePauseEinfuegen(tag, [], um(D, '12:30'), um(D, '12:00'), um(D, '18:00'), id)).toEqual({
+      ok: false,
+      fehler: 'Die Pause muss nach ihrem Beginn enden.',
+    });
   });
 });
