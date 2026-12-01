@@ -1,0 +1,93 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { TaktDB } from './db';
+import { alleDaten, ersetzeAlleDaten, feierabendNachtragen, initialisiere, korrigiere, rueckgaengig, stempeln } from './aktionen';
+import { erstelleBackup, pruefeBackup } from '../logik/backup';
+import { iso, um } from '../logik/testhilfe';
+
+const D = '2026-12-01';
+let db: TaktDB;
+let n = 0;
+
+beforeEach(async () => {
+  db = new TaktDB(`test-${++n}`);
+  await initialisiere(um(D, '07:00'), db);
+});
+
+describe('Datenbank', () => {
+  it('legt beim ersten Start Einstellungen und Kategorien an, nur einmal', async () => {
+    await initialisiere(um(D, '08:00'), db);
+    const einst = await db.einstellungen.get('standard');
+    expect(einst?.kontoStart).toBe(D);
+    expect(await db.kategorien.count()).toBe(2);
+  });
+
+  it('stempelt einen Tag ohne Protokolleinträge', async () => {
+    await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um(D, '07:30'), db);
+    await stempeln({ art: 'pause' }, um(D, '12:00'), db);
+    await stempeln({ art: 'weiter' }, um(D, '12:30'), db);
+    await stempeln({ art: 'feierabend' }, um(D, '16:00'), db);
+    expect(await db.abschnitte.count()).toBe(3);
+    expect(await db.aenderungen.count()).toBe(0);
+  });
+
+  it('macht eine Stempel-Aktion rückgängig', async () => {
+    await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um(D, '07:30'), db);
+    const vorher = await alleDaten(db);
+    const umkehr = await stempeln({ art: 'ticketStarten', nummer: '48213', ort: 'homeoffice' }, um(D, '08:00'), db);
+    expect(await db.tickets.count()).toBe(1);
+    await rueckgaengig(umkehr, db);
+    expect(await alleDaten(db)).toEqual(vorher);
+  });
+
+  it('findet ein bekanntes Ticket über die Nummer', async () => {
+    await stempeln({ art: 'ticketStarten', nummer: '48213', ort: 'homeoffice' }, um(D, '08:00'), db);
+    await stempeln({ art: 'ticketFertig', ergebnis: 'wartet' }, um(D, '08:30'), db);
+    await stempeln({ art: 'ticketStarten', nummer: '48213', ort: 'homeoffice' }, um(D, '10:00'), db);
+    expect(await db.tickets.count()).toBe(1);
+    expect(await db.sitzungen.count()).toBe(2);
+    expect((await db.tickets.toArray())[0]).toMatchObject({ status: 'offen', ergebnis: null });
+  });
+
+  it('protokolliert jede Korrektur mit altem und neuem Wert (Kriterium 6)', async () => {
+    await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um(D, '07:30'), db);
+    await stempeln({ art: 'feierabend' }, um(D, '16:00'), db);
+    const a = (await db.abschnitte.toArray())[0]!;
+    await korrigiere([{ objekt: 'Abschnitt', alt: a, neu: { ...a, start: iso(D, '07:15') } }], um(D, '18:00'), db);
+    await korrigiere([{ objekt: 'Abschnitt', alt: { ...a, start: iso(D, '07:15') } }], um(D, '18:01'), db);
+    const log = await db.aenderungen.orderBy('zeitpunkt').toArray();
+    expect(log.map((e) => [e.feld, e.alt, e.neu])).toEqual([
+      ['start', iso(D, '07:30'), iso(D, '07:15')],
+      ['gelöscht', { ...a, start: iso(D, '07:15') }, null],
+    ]);
+    expect(await db.abschnitte.count()).toBe(0);
+  });
+
+  it('trägt einen vergessenen Feierabend nach und protokolliert ihn', async () => {
+    await stempeln({ art: 'beginnen', ort: 'buero' }, um('2026-11-30', '08:00'), db);
+    await feierabendNachtragen(um('2026-11-30', '16:30'), um(D, '07:00'), db);
+    const a = (await db.abschnitte.toArray())[0]!;
+    expect(a.ende).toBe(iso('2026-11-30', '16:30'));
+    const log = await db.aenderungen.toArray();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ feld: 'ende', alt: null, neu: iso('2026-11-30', '16:30') });
+  });
+
+  it('ergibt nach Export und Import exakt dieselben Daten (Kriterium 8)', async () => {
+    await stempeln({ art: 'ticketStarten', nummer: '48213', ort: 'buero', stichwort: 'Druck' }, um(D, '08:00'), db);
+    await stempeln({ art: 'pause' }, um(D, '12:00'), db);
+    const vorher = await alleDaten(db);
+    const datei = JSON.stringify(erstelleBackup(vorher, um(D, '13:00'), '0.1.0'));
+
+    const anderes = new TaktDB(`test-import-${n}`);
+    await initialisiere(um('2027-01-01', '07:00'), anderes);
+    await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um('2027-01-04', '07:00'), anderes);
+    const geprueft = pruefeBackup(JSON.parse(datei));
+    if (!geprueft.ok) throw new Error(geprueft.fehler);
+    await ersetzeAlleDaten(geprueft.backup.daten, anderes);
+
+    const sortiert = (d: Awaited<ReturnType<typeof alleDaten>>) =>
+      Object.fromEntries(Object.entries(d).map(([k, v]) => [k, [...v].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))]));
+    expect(sortiert(await alleDaten(anderes))).toEqual(sortiert(vorher));
+  });
+});

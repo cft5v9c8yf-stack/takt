@@ -1,0 +1,99 @@
+import { liveQuery } from 'dexie';
+import { useEffect, useState, type DependencyList } from 'react';
+import { db } from './db';
+import type { Abschnitt, Einstellungen, Kategorie, Sitzung, Tag, Ticket } from '../logik/typen';
+import { ticketZeit } from '../logik/tickets';
+
+/**
+ * Beobachtet eine Abfrage. Ändert sich die Datenbank (auch in einem anderen Tab),
+ * wird neu gelesen und neu gezeichnet.
+ */
+export function useLive<T>(abfrage: () => Promise<T>, deps: DependencyList): T | undefined {
+  const [wert, setWert] = useState<T | undefined>(undefined);
+  useEffect(() => {
+    const abo = liveQuery(abfrage).subscribe({
+      next: setWert,
+      error: (e) => console.error(e),
+    });
+    return () => abo.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return wert;
+}
+
+/**
+ * Die Uhr: jede Sekunde neu. Laufende Anzeigen werden daraus und aus den Zeitstempeln
+ * berechnet, nie hochgezählt – so stimmen sie auch nach dem Schlafen des Handys.
+ */
+export function useUhr(): number {
+  const [jetzt, setJetzt] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setJetzt(Date.now());
+    const t = window.setInterval(tick, 1000);
+    const sichtbar = () => document.visibilityState === 'visible' && tick();
+    document.addEventListener('visibilitychange', sichtbar);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', sichtbar);
+    };
+  }, []);
+  return jetzt;
+}
+
+export interface Grunddaten {
+  einst: Einstellungen;
+  kategorien: Kategorie[];
+  tage: Tag[];
+  abschnitte: Abschnitt[];
+}
+
+/** Einstellungen, Kategorien, Tage und alle Abschnitte (wenige tausend im Jahr). */
+export function useGrunddaten(): Grunddaten | undefined {
+  return useLive(async () => {
+    const [einst, kategorien, tage, abschnitte] = await Promise.all([
+      db.einstellungen.get('standard'),
+      db.kategorien.orderBy('reihenfolge').toArray(),
+      db.tage.toArray(),
+      db.abschnitte.orderBy('start').toArray(),
+    ]);
+    return einst ? { einst, kategorien, tage, abschnitte } : undefined;
+  }, []);
+}
+
+export interface TicketLage {
+  offeneSitzung?: Sitzung;
+  laufendesTicket?: Ticket;
+  pausiertesTicket?: Ticket;
+  /** Alle Sitzungen der Tickets, die laufen, pausiert sind oder ruhen. */
+  sitzungenJeTicket: Map<string, Sitzung[]>;
+  ruhende: Ticket[];
+  /** Kategorie des zuletzt angelegten oder fortgesetzten Tickets, für die Vorauswahl. */
+  letzteKategorieId?: string;
+}
+
+/** Was „Jetzt“ über Tickets wissen muss. */
+export function useTicketLage(): TicketLage | undefined {
+  return useLive(async () => {
+    const letzteSitzung = await db.sitzungen.orderBy('start').last();
+    const offeneSitzung = letzteSitzung?.ende === null ? letzteSitzung : undefined;
+    const aktive = await db.tickets.where('status').anyOf('offen', 'ruht').toArray();
+    const laufendesTicket = offeneSitzung ? aktive.find((t) => t.id === offeneSitzung.ticketId) : undefined;
+    const pausiertesTicket = aktive.find((t) => t.status === 'offen' && t.vorPauseAktiv);
+    const sitzungen = await db.sitzungen.where('ticketId').anyOf(aktive.map((t) => t.id)).toArray();
+    const sitzungenJeTicket = new Map<string, Sitzung[]>();
+    for (const s of sitzungen) sitzungenJeTicket.set(s.ticketId, [...(sitzungenJeTicket.get(s.ticketId) ?? []), s]);
+    const letzteAktivitaet = (t: Ticket) =>
+      (sitzungenJeTicket.get(t.id) ?? []).reduce((m, s) => (s.start > m ? s.start : m), t.erstelltAm);
+    const ruhende = aktive
+      .filter((t) => t.status === 'ruht' || (t.status === 'offen' && t !== laufendesTicket && t !== pausiertesTicket))
+      .sort((a, b) => letzteAktivitaet(b).localeCompare(letzteAktivitaet(a)));
+    let letzteKategorieId: string | undefined;
+    if (letzteSitzung) letzteKategorieId = (await db.tickets.get(letzteSitzung.ticketId))?.kategorieId;
+    return { offeneSitzung, laufendesTicket, pausiertesTicket, sitzungenJeTicket, ruhende, letzteKategorieId };
+  }, []);
+}
+
+/** Gesamtzeit eines Tickets aus der Ticketlage. */
+export function zeitVon(lage: TicketLage, ticketId: string, jetzt: number): number {
+  return ticketZeit(lage.sitzungenJeTicket.get(ticketId) ?? [], jetzt);
+}
