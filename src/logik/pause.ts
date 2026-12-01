@@ -1,5 +1,5 @@
 import type { Pausenregel } from './typen';
-import { MIN, formatKurz, formatStunden } from './zeit';
+import { MIN, formatStunden } from './zeit';
 
 /** Nach ArbZG § 4 zählt eine Pause nur in Blöcken von mindestens 15 Minuten zur Pflichtpause. */
 export const MINDESTBLOCK = 15 * MIN;
@@ -47,20 +47,31 @@ export function hinweise(
     .sort((a, b) => b.abMin - a.abMin)
     .find((r) => nettoMs >= r.abMin * MIN - MINDESTBLOCK && genommen < r.pauseMin * MIN);
   if (relevant) {
-    const fehlt = formatKurz(fehlendePause(relevant.pauseMin * MIN, genommen));
+    const fehlt = minutenText(fehlendePause(relevant.pauseMin * MIN, genommen));
     const stunden = formatStunden(relevant.abMin);
+    const bis = relevant.abMin * MIN - nettoMs;
     liste.push({
       art: 'pflichtpause',
       text:
         nettoMs < relevant.abMin * MIN
-          ? `Noch ${fehlt} Pause nötig, bevor du ${stunden} Stunden erreichst.`
-          : `Du arbeitest seit mehr als ${stunden} Stunden. Noch ${fehlt} Pause sind nötig.`,
+          ? `In ${minutenText(bis)} bist du bei ${stunden} Stunden. Bis dahin brauchst du noch ${fehlt} Pause.`
+          : `Du arbeitest schon über ${stunden} Stunden. Mach jetzt ${fehlt} Pause.`,
     });
   }
+  const hoechst = formatStunden(hoechstMin);
   if (nettoMs >= hoechstMin * MIN) {
-    liste.push({ art: 'hoechst', text: `Höchstarbeitszeit von ${formatStunden(hoechstMin)} Stunden überschritten.` });
+    liste.push({ art: 'hoechst', text: `Du bist über der Höchstarbeitszeit von ${hoechst} Stunden.` });
   } else if (nettoMs >= hoechstMin * MIN - MINDESTBLOCK) {
-    liste.push({ art: 'hoechst', text: `Höchstarbeitszeit von ${formatStunden(hoechstMin)} Stunden naht.` });
+    liste.push({
+      art: 'hoechst',
+      text: `In ${minutenText(hoechstMin * MIN - nettoMs)} erreichst du die Höchstarbeitszeit von ${hoechst} Stunden.`,
+    });
   }
   return liste;
+}
+
+/** „30 Minuten“, „1 Minute“ – für Sätze. Aufgerundet, damit „in 0 Minuten“ nie vorkommt. */
+export function minutenText(ms: number): string {
+  const min = Math.max(1, Math.ceil(ms / MIN - 1e-9));
+  return min === 1 ? '1 Minute' : `${min} Minuten`;
 }

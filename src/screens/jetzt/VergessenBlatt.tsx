@@ -47,12 +47,12 @@ export function VergessenBlatt({
 
   if (offen.art === 'pause') {
     return (
-      <Blatt titel="Noch in der Pause">
+      <Blatt titel="Feierabend nachtragen">
         <div className="stapel">
           <p>
-            {wann[0]!.toUpperCase() + wann.slice(1)} lief noch eine Pause seit {formatUhrzeit(beginn)}
-            {ticketLage.pausiertesTicket ? ` (Ticket ${ticketLage.pausiertesTicket.nummer})` : ''}. Takt setzt den
-            Feierabend auf den Beginn der Pause. Hast du danach weitergearbeitet, trag die Zeit im Verlauf nach.
+            {wann[0]!.toUpperCase() + wann.slice(1)} bist du um {formatUhrzeit(beginn)} in die Pause gegangen und hast
+            danach nicht mehr ausgestempelt. Dein Feierabend wird deshalb auf {formatUhrzeit(beginn)} gesetzt. Hast du
+            nach der Pause noch gearbeitet, trag das im Verlauf nach.
           </p>
           {fehler && <p className="fehler">{fehler}</p>}
           <button type="button" className="knopf knopf-haupt" onClick={() => speichern(beginn)}>
@@ -67,8 +67,9 @@ export function VergessenBlatt({
     <Blatt titel="Feierabend nachtragen">
       <div className="stapel">
         <p>
-          Du warst {wann} noch eingestempelt (seit {formatUhrzeit(beginn)}
-          {ticketLage.laufendesTicket ? `, Ticket ${ticketLage.laufendesTicket.nummer}` : ''}). Wann war Feierabend?
+          Du hast {wann} um {formatUhrzeit(beginn)} angefangen
+          {ticketLage.laufendesTicket ? ` (zuletzt an Ticket ${ticketLage.laufendesTicket.nummer})` : ''} und nicht
+          ausgestempelt. Wann hattest du Feierabend?
         </p>
         <label className="feld">
           <span>Feierabend {kickerDatum(offen.datum)}</span>
@@ -82,7 +83,7 @@ export function VergessenBlatt({
             }}
           />
         </label>
-        <p className="neben klein">Vorschlag: die Uhrzeit, zu der dein Soll erreicht war. Die Korrektur steht im Änderungsprotokoll.</p>
+        <p className="neben klein">Vorgeschlagen ist die Uhrzeit, zu der du dein Soll erreicht hattest.</p>
         {fehler && <p className="fehler">{fehler}</p>}
         <button
           type="button"

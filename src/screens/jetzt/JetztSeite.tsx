@@ -5,7 +5,7 @@ import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
 import { useTicketLage, useUhr, zeitVon, type Grunddaten } from '../../daten/hooks';
 import { woche } from '../../logik/konto';
-import { hinweise } from '../../logik/pause';
+import { hinweise, minutenText } from '../../logik/pause';
 import { sollPrognose, type Prognose } from '../../logik/prognose';
 import { uebersichtFuer } from '../../logik/konto';
 import type { TagesUebersicht } from '../../logik/tag';
@@ -14,7 +14,6 @@ import { ermittleZustand, ZUSTAND_TEXT, type Zustand } from '../../logik/zustand
 import {
   aufMinute,
   formatDauer,
-  formatKurz,
   formatSaldo,
   formatUhrzeit,
   kickerDatum,
@@ -177,7 +176,11 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         {formatDauer(grosseZeit)}
       </p>
       <p className="grosse-zeit-unter neben">
-        {zustand === 'ticket' ? 'Zeit an diesem Ticket' : zustand === 'pause' ? `Pause seit ${formatUhrzeit(Date.parse(offenerAbschnitt!.start))}` : 'Arbeitszeit heute'}
+        {zustand === 'ticket'
+          ? 'So lange arbeitest du an diesem Ticket.'
+          : zustand === 'pause'
+            ? `Pause seit ${formatUhrzeit(Date.parse(offenerAbschnitt!.start))}`
+            : 'So lange hast du heute gearbeitet.'}
       </p>
 
       {meldungen.map((m) => (
@@ -323,6 +326,8 @@ function freiText(tag: TagesUebersicht): string {
       return 'Heute hast du Urlaub.';
     case 'krank':
       return 'Heute bist du krankgemeldet. Gute Besserung.';
+    case 'gleitzeit':
+      return 'Heute baust du Gleitzeit ab.';
     default:
       return 'Heute ist kein Arbeitstag.';
   }
@@ -332,10 +337,14 @@ function freiText(tag: TagesUebersicht): string {
 function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
   if (p.art === 'kein-soll') return <p className="satz">{freiText(tag)}</p>;
   if (p.art === 'erreicht')
-    return <p className="satz">Dein Soll für heute ist erreicht ({formatSaldo(p.plusMs)}).</p>;
+    return (
+      <p className="satz">
+        Dein Soll für heute ist erreicht{p.plusMs >= 60_000 ? `, du bist ${formatDauer(p.plusMs)} h drüber` : ''}.
+      </p>
+    );
   const anfang = tag.nettoMs > 0 ? 'Machst du jetzt weiter' : 'Fängst du jetzt an';
   const teile = [`${tag.nettoMs > 0 ? 'noch ' : ''}${stundenText(p.restMs)} Arbeit`];
-  if (p.fehlendePauseMs > 0) teile.push(`${Math.round(p.fehlendePauseMs / 60000)} Minuten Pause`);
+  if (p.fehlendePauseMs > 0) teile.push(`${minutenText(p.fehlendePauseMs)} Pause`);
   return (
     <>
       <p className="satz">
@@ -354,15 +363,20 @@ function stundenText(ms: number): string {
 }
 
 function prognoseText(p: Prognose, tag: TagesUebersicht, inPause: boolean): string {
-  if (p.art === 'kein-soll') return `${freiText(tag)} Alles zählt als Mehrarbeit.`;
-  if (p.art === 'erreicht') return `Soll erreicht seit ${formatUhrzeit(p.seit)} · ${formatSaldo(p.plusMs)}`;
+  if (p.art === 'kein-soll') return `${freiText(tag)} Was du heute arbeitest, sind Überstunden.`;
+  if (p.art === 'erreicht') {
+    const drueber = p.plusMs >= 60_000 ? ` Du bist ${formatDauer(p.plusMs)} h drüber.` : '';
+    return `Dein Soll ist seit ${formatUhrzeit(p.seit)} erreicht.${drueber}`;
+  }
+  const um = formatUhrzeit(p.um);
   if (inPause) {
     return p.fehlendePauseMs > 0
-      ? `Soll erreicht um ${formatUhrzeit(p.um)}. Die Pflichtpause dauert noch ${formatKurz(p.fehlendePauseMs)}.`
-      : `Soll erreicht um ${formatUhrzeit(p.um)}, wenn du jetzt weitermachst.`;
+      ? `Machst du in ${minutenText(p.fehlendePauseMs)} weiter, hast du um ${um} Feierabend.`
+      : `Machst du jetzt weiter, hast du um ${um} Feierabend.`;
   }
-  const mitPause = p.fehlendePauseMs > 0 ? ` (mit ${formatKurz(p.fehlendePauseMs)} Pause)` : '';
-  return `Soll erreicht um ${formatUhrzeit(p.um)}${mitPause}`;
+  return p.fehlendePauseMs > 0
+    ? `Feierabend um ${um}, wenn du noch ${minutenText(p.fehlendePauseMs)} Pause machst.`
+    : `Feierabend um ${um}.`;
 }
 
 export type { Zustand };

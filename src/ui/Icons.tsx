@@ -93,3 +93,9 @@ export const IconDrucken = (p: P) => (
     <path d="M7 14h10v7H7z" />
   </Icon>
 );
+
+export const IconSchliessen = (p: P) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);

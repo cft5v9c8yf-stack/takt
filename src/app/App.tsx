@@ -3,6 +3,7 @@ import { fordereDauerhaftenSpeicher, initialisiere } from '../daten/aktionen';
 import { useGrunddaten } from '../daten/hooks';
 import type { Darstellung } from '../logik/typen';
 import { JetztSeite } from '../screens/jetzt/JetztSeite';
+import { VerlaufSeite } from '../screens/verlauf/VerlaufSeite';
 import { useRoute } from './route';
 import { StempelProvider } from './Stempel';
 import { Tabbar } from './Tabbar';
@@ -25,6 +26,8 @@ export function App() {
         <main className="seite">
           {!g ? null : route.seite === 'jetzt' ? (
             <JetztSeite g={g} />
+          ) : route.seite === 'verlauf' ? (
+            <VerlaufSeite g={g} datum={route.datum} />
           ) : (
             <Platzhalter titel={route.seite} />
           )}

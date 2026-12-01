@@ -257,3 +257,271 @@
   margin: 4px 0 0;
   font-size: 15px;
 }
+
+/* ------------------------------------------------------------ Verlauf */
+
+.tag-kopf {
+  display: grid;
+  grid-template-columns: var(--ziel) 1fr var(--ziel);
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  margin: 0 -10px;
+}
+.tag-kopf .icon-knopf {
+  color: var(--ink);
+}
+.tag-kopf-mitte .ueberschrift {
+  margin-top: 4px;
+}
+.tag-art {
+  text-align: center;
+  margin: 6px 0 14px;
+  min-height: 1.4em;
+}
+
+.zeitleiste {
+  margin: 20px 0 0;
+}
+.zl-balken {
+  position: relative;
+  height: 30px;
+  border-radius: 6px;
+  background: transparent;
+  border-bottom: 1px solid var(--rule);
+}
+.zl-balken > span {
+  position: absolute;
+  top: 4px;
+  height: 22px;
+}
+.zl-arbeit {
+  background: var(--accent);
+  border-radius: 3px;
+}
+.zl-pause {
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper);
+}
+.zl-ticket {
+  top: 10px !important;
+  height: 10px !important;
+  background: var(--sun);
+  border-radius: 2px;
+}
+.zl-soll {
+  top: -4px !important;
+  height: 38px !important;
+  width: 0;
+  border-left: 2px dashed var(--rubric);
+}
+.zl-jetzt {
+  top: -6px !important;
+  height: 42px !important;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--rubric);
+}
+.zl-achse {
+  position: relative;
+  height: 20px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.zl-achse span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.zl-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.zl-legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zl-legende i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.lg-arbeit {
+  background: var(--accent);
+}
+.lg-ticket {
+  background: var(--sun);
+}
+.lg-pause {
+  border: 1.5px solid var(--rule);
+}
+.lg-soll {
+  width: 0 !important;
+  height: 14px !important;
+  border-left: 2px dashed var(--rubric);
+}
+.lg-jetzt {
+  width: 2px !important;
+  height: 14px !important;
+  background: var(--rubric);
+}
+
+.ablauf {
+  margin-top: 24px;
+}
+.ablauf-liste {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.ablauf-zeile {
+  display: grid;
+  grid-template-columns: 3.2em 12px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--ziel);
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  text-align: left;
+  font-size: 16px;
+}
+.ablauf-zeit {
+  color: var(--muted);
+}
+.ablauf-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ablauf-pause .ablauf-punkt {
+  background: transparent;
+  border: 1.5px solid var(--muted);
+}
+.ablauf-ticket .ablauf-punkt {
+  background: var(--sun);
+}
+.ablauf-ticket .ablauf-titel {
+  padding-left: 0;
+}
+.ablauf-titel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.ablauf-dauer {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.verlauf-knoepfe {
+  margin-top: 16px;
+}
+
+.letzte-tage {
+  margin-top: 30px;
+}
+.letzte-tage .klein {
+  margin: 4px 0 8px;
+}
+.tage-liste {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.tag-zeile-huelle {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--rule);
+}
+.tag-zeile-aktion {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tag-zeile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.6em 1fr auto 4.2em;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ziel);
+  padding: 6px 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  transition: transform 0.15s ease-out;
+}
+.tag-zeile.aktiv {
+  background: var(--sheet);
+}
+.tag-zeile.frei {
+  color: var(--muted);
+}
+.tag-zeile-art {
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tag-zeile-saldo {
+  text-align: right;
+}
+
+.zeitpaar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pause-zeile {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+}
+.laeuft {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 17px;
+}
+.haken {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
+}
+.haken input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--ink);
+}
+.loeschen-frage p {
+  margin: 0 0 10px;
+}
+.knopf-warnung {
+  border-color: var(--rubric);
+  color: var(--rubric);
+}
+.textknopf.warnung {
+  color: var(--rubric);
+  justify-self: center;
+}

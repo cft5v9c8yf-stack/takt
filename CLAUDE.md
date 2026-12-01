@@ -10,6 +10,7 @@ Takt ist Andreas' Zeiterfassung als Support Agent bei der Diamant Software. Die 
 - **Rechenlogik nur in `src/logik/`** als reine Funktionen mit Tests. Die Oberfläche rechnet nicht selbst.
 - **Datenschutz:** kein Konto, keine Cloud, kein Tracking, keine Drittanbieter-Skripte. Nur Ticketnummern, keine Kundendaten.
 - Oberfläche vollständig deutsch, Anrede „du“, ohne Emojis. Knöpfe sagen, was passiert.
+- **Texte flüssig, sprechend und direkt** (Andreas, 01.12.2026): so, wie man es jemandem sagt. Ganze, einfache Sätze („Fängst du jetzt an, hast du um 16:00 Feierabend.“), keine Behörden- oder Technikersprache, keine Klammerkonstruktionen, „Minuten“ statt „min“ in Sätzen.
 
 ## Entscheidungen (mit Andreas abgestimmt, 01.12.2026)
 

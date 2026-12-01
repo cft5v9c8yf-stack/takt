@@ -286,6 +286,7 @@ h3 {
 .feld {
   display: grid;
   gap: 6px;
+  min-width: 0;
 }
 .feld > span {
   font-size: 14px;
@@ -299,6 +300,7 @@ h3 {
   background: var(--paper);
   color: var(--ink);
   width: 100%;
+  min-width: 0;
   font-size: 17px;
 }
 .eingabe:focus {
@@ -373,6 +375,7 @@ input[type='date'].eingabe {
   max-height: calc(100dvh - var(--safe-top) - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  overflow-x: hidden;
   background: var(--paper);
   border-radius: 20px 20px 0 0;
   padding: 10px calc(var(--rand) + var(--safe-right)) calc(var(--safe-bottom) + 20px)

@@ -94,9 +94,9 @@ export function NeuesTicketBlatt({
           {laeuftSchon
             ? 'Dieses Ticket läuft gerade.'
             : bekannt
-              ? `Bekanntes Ticket – wird fortgesetzt, bisher ${formatDauer(ticketZeit(bekannt.sitzungen, jetzt))}`
+              ? `Das Ticket gibt es schon. Es geht bei ${formatDauer(ticketZeit(bekannt.sitzungen, jetzt))} weiter.`
               : n.length > 0 && !gueltig
-                ? 'Das sieht nicht wie eine Ticketnummer aus (Muster in den Einstellungen).'
+                ? 'Das ist keine gültige Ticketnummer.'
                 : ' '}
         </p>
         {touch && (

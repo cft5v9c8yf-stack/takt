@@ -25,37 +25,37 @@ describe('Hinweise', () => {
   it('meldet sich ab 5:45 h, wenn die Pause fehlt', () => {
     expect(hinweise(5 * STD + 44 * MIN, [], regeln, 600)).toEqual([]);
     expect(hinweise(5 * STD + 45 * MIN, [], regeln, 600)).toEqual([
-      { art: 'pflichtpause', text: 'Noch 30 min Pause nötig, bevor du 6 Stunden erreichst.' },
+      { art: 'pflichtpause', text: 'In 15 Minuten bist du bei 6 Stunden. Bis dahin brauchst du noch 30 Minuten Pause.' },
     ]);
   });
 
   it('schweigt, wenn die Pause genommen ist, und zählt kurze Pausen nicht', () => {
     expect(hinweise(5 * STD + 50 * MIN, [30 * MIN], regeln, 600)).toEqual([]);
     expect(hinweise(5 * STD + 50 * MIN, [10 * MIN], regeln, 600)[0]?.text).toBe(
-      'Noch 30 min Pause nötig, bevor du 6 Stunden erreichst.',
+      'In 10 Minuten bist du bei 6 Stunden. Bis dahin brauchst du noch 30 Minuten Pause.',
     );
     expect(hinweise(5 * STD + 50 * MIN, [20 * MIN], regeln, 600)[0]?.text).toBe(
-      'Noch 15 min Pause nötig, bevor du 6 Stunden erreichst.',
+      'In 10 Minuten bist du bei 6 Stunden. Bis dahin brauchst du noch 15 Minuten Pause.',
     );
   });
 
   it('meldet nach 6 h die fehlende Pause weiter', () => {
     expect(hinweise(6 * STD + 10 * MIN, [], regeln, 600)[0]?.text).toBe(
-      'Du arbeitest seit mehr als 6 Stunden. Noch 30 min Pause sind nötig.',
+      'Du arbeitest schon über 6 Stunden. Mach jetzt 30 Minuten Pause.',
     );
   });
 
   it('nennt vor 9 h die 45 Minuten', () => {
     expect(hinweise(8 * STD + 50 * MIN, [30 * MIN], regeln, 600)[0]?.text).toBe(
-      'Noch 15 min Pause nötig, bevor du 9 Stunden erreichst.',
+      'In 10 Minuten bist du bei 9 Stunden. Bis dahin brauchst du noch 15 Minuten Pause.',
     );
   });
 
   it('warnt ab 9:45 h vor der Höchstarbeitszeit', () => {
     expect(hinweise(9 * STD + 44 * MIN, [45 * MIN], regeln, 600)).toEqual([]);
     expect(hinweise(9 * STD + 45 * MIN, [45 * MIN], regeln, 600)).toEqual([
-      { art: 'hoechst', text: 'Höchstarbeitszeit von 10 Stunden naht.' },
+      { art: 'hoechst', text: 'In 15 Minuten erreichst du die Höchstarbeitszeit von 10 Stunden.' },
     ]);
-    expect(hinweise(10 * STD, [45 * MIN], regeln, 600)[0]?.text).toBe('Höchstarbeitszeit von 10 Stunden überschritten.');
+    expect(hinweise(10 * STD, [45 * MIN], regeln, 600)[0]?.text).toBe('Du bist über der Höchstarbeitszeit von 10 Stunden.');
   });
 });
