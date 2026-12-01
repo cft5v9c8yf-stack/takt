@@ -153,13 +153,21 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
       )}
       {frueher.length > 0 && (
         <ul className="regel-liste neben klein">
-          {frueher.map((r) => (
-            <li key={r.ab}>
-              {r.ab === '2000-01-01' ? 'Anfangs' : `Ab ${kurzesDatum(r.ab)}`}: {dauerFeld(r.tagessollMin)} h an{' '}
-              {wochentageText(r.arbeitstage)}
-              {r.ab > heute ? ' (geplant)' : ''}
-            </li>
-          ))}
+          {frueher.map((r) => {
+            // Bis zum Tag vor der nächsten Regel; künftige Regeln heißen „ab …“.
+            const naechste = [...e.sollRegeln].sort((x, y) => x.ab.localeCompare(y.ab)).find((x) => x.ab > r.ab);
+            const zeitraum =
+              r.ab > heute
+                ? `Ab ${kurzesDatum(r.ab)} (geplant)`
+                : r.ab === '2000-01-01'
+                  ? `Bis ${kurzesDatum(plusTage(naechste!.ab, -1))}`
+                  : `${kurzesDatum(r.ab)} bis ${kurzesDatum(plusTage(naechste!.ab, -1))}`;
+            return (
+              <li key={r.ab}>
+                {zeitraum}: {dauerFeld(r.tagessollMin)} h an {wochentageText(r.arbeitstage)}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Abschnitt>

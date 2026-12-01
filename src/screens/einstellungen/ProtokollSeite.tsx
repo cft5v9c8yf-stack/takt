@@ -2,7 +2,7 @@ import { href } from '../../app/route';
 import { db } from '../../daten/db';
 import { useLive, type Grunddaten } from '../../daten/hooks';
 import { aenderungText, objektText } from '../../logik/protokoll';
-import type { Aenderung } from '../../logik/typen';
+import type { Abschnitt, Aenderung, Sitzung, Ticket } from '../../logik/typen';
 import { datumVon, formatUhrzeit, kurzesDatum } from '../../logik/zeit';
 import { IconZurueck } from '../../ui/Icons';
 
@@ -11,12 +11,18 @@ export function ProtokollSeite({ g }: { g: Grunddaten }) {
   const daten = useLive(async () => {
     const aenderungen = await db.aenderungen.orderBy('zeitpunkt').reverse().toArray();
     const [tickets, abschnitte, sitzungen] = await Promise.all([db.tickets.toArray(), db.abschnitte.toArray(), db.sitzungen.toArray()]);
-    return {
-      aenderungen,
-      tickets: new Map(tickets.map((t) => [t.id, t])),
-      abschnitte: new Map(abschnitte.map((a) => [a.id, a])),
-      sitzungen: new Map(sitzungen.map((x) => [x.id, x])),
-    };
+    // Gelöschte Einträge stehen nur noch im Protokoll; von dort holen, damit sie benannt bleiben.
+    const tMap = new Map(tickets.map((t) => [t.id, t]));
+    const aMap = new Map(abschnitte.map((a) => [a.id, a]));
+    const sMap = new Map(sitzungen.map((x) => [x.id, x]));
+    for (const e of aenderungen) {
+      const o = (e.alt ?? e.neu) as { id?: string } | null;
+      if (!o || (e.feld !== 'gelöscht' && e.feld !== 'angelegt')) continue;
+      if (e.objekt === 'Ticket' && !tMap.has(e.objektId)) tMap.set(e.objektId, o as Ticket);
+      if (e.objekt === 'Abschnitt' && !aMap.has(e.objektId)) aMap.set(e.objektId, o as Abschnitt);
+      if (e.objekt === 'Sitzung' && !sMap.has(e.objektId)) sMap.set(e.objektId, o as Sitzung);
+    }
+    return { aenderungen, tickets: tMap, abschnitte: aMap, sitzungen: sMap };
   }, []);
   if (!daten) return null;
   const k = { tickets: daten.tickets, kategorien: g.kategorien, abschnitte: daten.abschnitte, sitzungen: daten.sitzungen };

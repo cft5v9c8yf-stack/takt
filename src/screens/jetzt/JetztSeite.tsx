@@ -63,10 +63,12 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   };
 
   const zustand = ermittleZustand(offenerAbschnitt, tickets.offeneSitzung);
-  const tag = uebersichtFuer(heute, roh, kontext);
+  // Wer über Mitternacht weiterarbeitet, sieht weiter den angefangenen Arbeitstag.
+  const arbeitstag = offenerAbschnitt && offenerAbschnitt.datum < heute ? offenerAbschnitt.datum : heute;
+  const tag = uebersichtFuer(arbeitstag, roh, kontext);
   // Vor dem Start rechnet die Prognose mit der gerundeten Minute, wie das Stempeln selbst.
   const prognose = sollPrognose(
-    roh.abschnitteNachTag.get(heute) ?? [],
+    roh.abschnitteNachTag.get(arbeitstag) ?? [],
     tag.sollMs,
     g.einst.pausenregeln,
     zustand === 'feierabend' ? aufMinute(jetzt) : jetzt,
