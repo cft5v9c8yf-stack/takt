@@ -49,6 +49,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    // Feste Zeitzone, damit Datums- und Sommerzeittests überall gleich laufen.
+    env: { TZ: 'Europe/Berlin' },
     include: ['src/**/*.test.{ts,tsx}'],
   },
 });
