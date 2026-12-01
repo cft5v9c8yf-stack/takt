@@ -60,7 +60,7 @@ export function StempelProvider({ children }: { children: ReactNode }) {
       await rueckgaengig(umkehr);
     } catch (e) {
       console.error(e);
-      zeige({ text: 'Rückgängig ging nicht mehr.' });
+      zeige({ text: 'Das ließ sich nicht mehr rückgängig machen.' });
     }
   };
 

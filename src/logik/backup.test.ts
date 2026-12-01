@@ -27,6 +27,6 @@ describe('Backup', () => {
     expect(pruefeBackup({ format: 'anders' })).toEqual({ ok: false, fehler: 'Das ist keine Sicherung aus dem Stundenbuch.' });
     const kaputt = JSON.parse(JSON.stringify(erstelleBackup(daten, 0, '0.1.0')));
     kaputt.daten.abschnitte[0].start = 5;
-    expect(pruefeBackup(kaputt)).toEqual({ ok: false, fehler: 'Die Sicherung ist beschädigt (abschnitte).' });
+    expect(pruefeBackup(kaputt)).toEqual({ ok: false, fehler: 'Die Sicherung ist beschädigt: Die Einträge unter „abschnitte“ sind unvollständig.' });
   });
 });

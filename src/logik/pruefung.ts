@@ -44,19 +44,19 @@ export function pruefeAbschnitt(
     if (a.id === k.id) continue;
     const b = spanne(a, jetzt);
     if (ueberschneiden(neu, b)) {
-      const was = a.art === 'arbeit' ? 'einer Arbeitszeit' : 'einer Pause';
-      const bis = a.ende ? formatUhrzeit(b.ende) : 'jetzt';
-      return `Überschneidet sich mit ${was} (${formatUhrzeit(b.start)}–${bis}).`;
+      const was = a.art === 'arbeit' ? 'der Arbeitszeit' : 'der Pause';
+      const wann = a.ende ? `von ${formatUhrzeit(b.start)} bis ${formatUhrzeit(b.ende)}` : `seit ${formatUhrzeit(b.start)}`;
+      return `Das überschneidet sich mit ${was} ${wann}.`;
     }
   }
   const alt = alle.find((a) => a.id === k.id);
   for (const s of sitzungen) {
     const sp = spanne(s, jetzt);
     if (k.art === 'pause' && ueberschneiden(neu, sp)) {
-      return 'In dieser Zeit lief ein Ticket. Passe zuerst die Ticketzeit an.';
+      return 'In dieser Zeit lief ein Ticket. Ändere zuerst die Ticketzeit.';
     }
     if (k.art === 'arbeit' && alt && alt.art === 'arbeit' && ueberschneiden(spanne(alt, jetzt), sp) && !enthaelt(neu, sp)) {
-      return 'Eine Ticketzeit läge dann außerhalb der Arbeitszeit. Passe zuerst das Ticket an.';
+      return 'Dann läge eine Ticketzeit außerhalb der Arbeitszeit. Ändere zuerst die Ticketzeit.';
     }
   }
   return null;
@@ -69,9 +69,9 @@ export function pruefeSitzung(k: Sitzung, sitzungen: Sitzung[], abschnitte: Absc
   const neu = spanne(k, jetzt);
   for (const s of sitzungen) {
     if (s.id === k.id) continue;
-    if (ueberschneiden(neu, spanne(s, jetzt))) return 'Überschneidet sich mit einer anderen Ticketzeit.';
+    if (ueberschneiden(neu, spanne(s, jetzt))) return 'Das überschneidet sich mit einer anderen Ticketzeit.';
   }
   const inArbeit = abschnitte.some((a) => a.art === 'arbeit' && enthaelt(spanne(a, jetzt), neu));
-  if (!inArbeit) return 'Ticketzeit muss innerhalb einer Arbeitszeit liegen.';
+  if (!inArbeit) return 'Die Ticketzeit muss in einer Arbeitszeit liegen.';
   return null;
 }

@@ -71,9 +71,9 @@ export function pruefeBackup(json: unknown): { ok: true; backup: Backup; vorscha
     const liste = daten[t];
     if (!Array.isArray(liste)) return { ok: false, fehler: `In der Sicherung fehlt „${t}“.` };
     if (!liste.every((x) => istObjekt(x) && pruefer[t](x)))
-      return { ok: false, fehler: `Die Sicherung ist beschädigt (${t}).` };
+      return { ok: false, fehler: `Die Sicherung ist beschädigt: Die Einträge unter „${t}“ sind unvollständig.` };
   }
-  if ((daten.einstellungen as unknown[]).length !== 1) return { ok: false, fehler: 'Die Sicherung ist beschädigt (einstellungen).' };
+  if ((daten.einstellungen as unknown[]).length !== 1) return { ok: false, fehler: 'Die Sicherung ist beschädigt: Die Einstellungen fehlen.' };
   const backup = json as unknown as Backup;
   const datumsliste = [...backup.daten.tage.map((t) => t.datum), ...backup.daten.abschnitte.map((a) => a.datum)].sort();
   return {

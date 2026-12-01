@@ -17,7 +17,7 @@ const TYPEN: [TagTyp, string][] = [
   ['urlaub', 'Urlaub'],
   ['krank', 'krank'],
   ['gleitzeit', 'Gleitzeit-Abbau'],
-  ['feiertag', 'frei (Feiertag)'],
+  ['feiertag', 'Feiertag'],
 ];
 
 /**

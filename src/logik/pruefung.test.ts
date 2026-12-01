@@ -13,7 +13,7 @@ describe('Überschneidungen beim Bearbeiten', () => {
 
   it('verhindert Überschneidungen', () => {
     expect(pruefeAbschnitt({ ...tag[0]!, ende: iso(D, '12:15') }, tag, [], jetzt)).toBe(
-      'Überschneidet sich mit einer Pause (12:00–12:30).',
+      'Das überschneidet sich mit der Pause von 12:00 bis 12:30.',
     );
   });
 
@@ -25,10 +25,10 @@ describe('Überschneidungen beim Bearbeiten', () => {
   it('hält Ticketzeiten innerhalb der Arbeitszeit', () => {
     const sitzungen = [sitz('t', D, '11:00', '11:50')];
     expect(pruefeAbschnitt({ ...tag[0]!, ende: iso(D, '11:30') }, tag, sitzungen, jetzt)).toBe(
-      'Eine Ticketzeit läge dann außerhalb der Arbeitszeit. Passe zuerst das Ticket an.',
+      'Dann läge eine Ticketzeit außerhalb der Arbeitszeit. Ändere zuerst die Ticketzeit.',
     );
     expect(pruefeSitzung({ ...sitzungen[0]!, ende: iso(D, '12:10') }, sitzungen, tag, jetzt)).toBe(
-      'Ticketzeit muss innerhalb einer Arbeitszeit liegen.',
+      'Die Ticketzeit muss in einer Arbeitszeit liegen.',
     );
     expect(pruefeSitzung({ ...sitzungen[0]!, ende: iso(D, '11:55') }, sitzungen, tag, jetzt)).toBeNull();
   });

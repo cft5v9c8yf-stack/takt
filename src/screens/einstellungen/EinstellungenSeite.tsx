@@ -118,7 +118,7 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
   return (
     <Abschnitt titel="Arbeitszeit">
       <label className="feld">
-        <span>Tagessoll (Stunden:Minuten)</span>
+        <span>Tagessoll in Stunden:Minuten</span>
         <input className="eingabe zahl kurz" inputMode="numeric" value={soll} onChange={(x) => setSoll(x.target.value)} />
       </label>
       <div>
@@ -258,7 +258,7 @@ function Konto({ e }: { e: Einstellungen }) {
         />
       </label>
       <DauerFeld
-        label="Stand am Anfang (z. B. +12:30 oder -2:00)"
+        label="Stand am Anfang, z. B. +12:30 oder -2:00"
         min={e.kontoStartsaldoMin}
         erlaubtNegativ
         onSpeichern={(m) => speichere({ kontoStartsaldoMin: m })}
@@ -363,7 +363,7 @@ function Muster({ e }: { e: Einstellungen }) {
   return (
     <Abschnitt titel="Ticketnummern">
       <label className="feld">
-        <span>Muster als regulärer Ausdruck (Standard: 4 bis 8 Ziffern)</span>
+        <span>Muster als regulärer Ausdruck. Voreingestellt sind 4 bis 8 Ziffern.</span>
         <input
           className="eingabe zahl"
           value={muster}
@@ -379,7 +379,7 @@ function Muster({ e }: { e: Einstellungen }) {
         <span>Ausprobieren</span>
         <input className="eingabe zahl" value={probe} onChange={(x) => setProbe(x.target.value)} />
       </label>
-      <p className="neben klein">{ok && passtMuster(probe.trim(), muster) ? 'Passt: wird als Ticketnummer erkannt.' : 'Passt nicht.'}</p>
+      <p className="neben klein">{ok && passtMuster(probe.trim(), muster) ? 'Passt. Das wird als Ticketnummer erkannt.' : 'Das wäre keine Ticketnummer.'}</p>
       <button type="button" className="textknopf links" onClick={() => { setMuster('^\\d{4,8}$'); speichere({ ticketMuster: '^\\d{4,8}$' }); }}>
         Auf Standard zurücksetzen
       </button>
