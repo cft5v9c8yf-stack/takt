@@ -4,6 +4,7 @@ import { useGrunddaten } from '../daten/hooks';
 import type { Darstellung } from '../logik/typen';
 import { JetztSeite } from '../screens/jetzt/JetztSeite';
 import { VerlaufSeite } from '../screens/verlauf/VerlaufSeite';
+import { AuswertungSeite } from '../screens/auswertung/AuswertungSeite';
 import { useRoute } from './route';
 import { StempelProvider } from './Stempel';
 import { Tabbar } from './Tabbar';
@@ -28,6 +29,8 @@ export function App() {
             <JetztSeite g={g} />
           ) : route.seite === 'verlauf' ? (
             <VerlaufSeite g={g} datum={route.datum} />
+          ) : route.seite === 'auswertung' ? (
+            <AuswertungSeite g={g} />
           ) : (
             <Platzhalter titel={route.seite} />
           )}
