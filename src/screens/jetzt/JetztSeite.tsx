@@ -111,7 +111,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
           {begruessung(jetzt)}
           {g.einst.name ? `, ${g.einst.name}` : ''}.
         </h1>
-        <p className="satz">{vorStartSatz(tag, prognose)}</p>
+        <VorStart tag={tag} p={prognose} />
         <div className="motiv">
           <HenochMotiv breite={260} />
         </div>
@@ -328,12 +328,29 @@ function freiText(tag: TagesUebersicht): string {
   }
 }
 
-function vorStartSatz(tag: TagesUebersicht, p: Prognose): string {
-  if (p.art === 'kein-soll') return freiText(tag);
-  if (p.art === 'erreicht') return `Dein Soll für heute ist erreicht (${formatSaldo(p.plusMs)}).`;
-  const mitPause = p.fehlendePauseMs > 0 ? ` mit ${formatKurz(p.fehlendePauseMs)} Pause` : '';
-  const anfang = tag.nettoMs > 0 ? 'Machst du jetzt weiter' : 'Beginnst du jetzt';
-  return `${anfang}, ist dein Soll${mitPause} um ${formatUhrzeit(p.um)} erreicht.`;
+/** Vor Arbeitsbeginn: wann Feierabend ist, wenn du jetzt anfängst, und woraus sich das ergibt. */
+function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
+  if (p.art === 'kein-soll') return <p className="satz">{freiText(tag)}</p>;
+  if (p.art === 'erreicht')
+    return <p className="satz">Dein Soll für heute ist erreicht ({formatSaldo(p.plusMs)}).</p>;
+  const anfang = tag.nettoMs > 0 ? 'Machst du jetzt weiter' : 'Fängst du jetzt an';
+  const teile = [`${tag.nettoMs > 0 ? 'noch ' : ''}${stundenText(p.restMs)} Arbeit`];
+  if (p.fehlendePauseMs > 0) teile.push(`${Math.round(p.fehlendePauseMs / 60000)} Minuten Pause`);
+  return (
+    <>
+      <p className="satz">
+        {anfang}, hast du um <span className="zahl">{formatUhrzeit(p.um)}</span> Feierabend.
+      </p>
+      <p className="satz-unter neben">{teile.join(' und ')}</p>
+    </>
+  );
+}
+
+/** „8 Stunden“, „1 Stunde“, „3:10 h“ */
+function stundenText(ms: number): string {
+  const min = Math.ceil(ms / 60000 - 1e-9);
+  if (min % 60 !== 0) return `${formatDauer(min * 60000)} h`;
+  return min === 60 ? '1 Stunde' : `${min / 60} Stunden`;
 }
 
 function prognoseText(p: Prognose, tag: TagesUebersicht, inPause: boolean): string {
