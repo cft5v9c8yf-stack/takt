@@ -478,3 +478,11 @@ input[type='date'].eingabe {
     display: none;
   }
 }
+
+/* Links im Fließtext: unterstrichen, damit sie nicht nur an der Farbe erkennbar sind (WCAG 1.4.1). */
+p a,
+li a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}

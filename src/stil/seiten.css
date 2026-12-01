@@ -668,6 +668,14 @@
 .karte .umschalter {
   background: var(--rule);
 }
+/* Auf dem dunkleren Grund in Karten reicht muted nicht für 4,5:1: dort ink, gewählt fett. */
+.karte .umschalter button {
+  color: var(--ink);
+  font-weight: 400;
+}
+.karte .umschalter button[aria-pressed='true'] {
+  font-weight: 600;
+}
 .ort-zeile {
   display: grid;
   grid-template-columns: 7em 1fr;
