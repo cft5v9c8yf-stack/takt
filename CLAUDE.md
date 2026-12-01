@@ -38,10 +38,10 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 - Code: Fachbegriffe deutsch wie im Datenmodell (`abschnitte`, `sitzungen`, `tagessollMin`), Kommentare deutsch.
 - Keine schweren UI-Bibliotheken. Icons als Inline-SVG (Strich 1,6).
 
-## Stand (01.12.2026)
+## Stand (Nacht zum 02.12.2026)
 
-- **Phase 1 ist umgesetzt** (Version 0.6.0): Jetzt, Tickets, vergessener Feierabend, Verlauf mit Korrekturen und Nachtragen, Auswertung Woche, Einstellungen, Backup, Änderungsprotokoll, Stundennachweis. Offline geprüft.
-- **Name: „Stundenbuch“** (Andreas, 01.12.2026). Doppelsinn: das alte Gebetbuch der Tageszeiten und wörtlich das Buch der Stunden. Im Text mit Artikel („das Stundenbuch“, „des Stundenbuchs“). Leitvers innen unter „Über das Stundenbuch“: Kol 3,23 (Luther 1912, wortgetreu); nicht auf dem Stundennachweis. Repository und Adresse heißen `stundenbuch`, Datenbank und Backup-Format ebenso (umbenannt, bevor echte Daten existierten).
-- **Zeichen.** Gewählt (vorläufig, Andreas kann tauschen): Variante A, aus dem offenen Buch geht die Sonne mit den Ringen auf. Alternative B: Buch mit Sonne und zwölf Stundenstrichen. Symbole erzeugt `npm run icons` aus `scripts/icons.cjs`.
-- **Offen: Veröffentlichung.** Das Repository ist privat angelegt; Andreas stellt es öffentlich und wählt unter Settings → Pages „GitHub Actions“. Bis dahin schlägt nur der Schritt „deploy“ der Action fehl, Tests und Build laufen.
-- **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau (u. a. `erinnerungen` schon in den Einstellungen).
+- **Phase 1 umgesetzt**, danach über Nacht aus Andreas' Rolle getestet und verbessert (bis 0.8.7): vergessene Pause nachtragen (teilt Arbeit und Ticketzeit), Kontostart erst mit dem ersten Eintrag, ruhende Tickets der letzten 14 Tage und „Weitermachen mit“ vor Arbeitsbeginn, ruhige Bilanz nach Feierabend, Abendhinweis auf leeren Tag, Hinweis zum Home-Bildschirm in Safari (iPhone), Fokus im Ticketfeld am PC, über Mitternacht weiter der angefangene Tag, schnelle Ticketlage auch nach Jahren (Lasttest mit einem Jahr Daten).
+- **Veröffentlicht** unter https://cft5v9c8yf-stack.github.io/takt/ (Repository öffentlich, Pages über Actions). Die Action baut für `/<Name des Repositorys>/`.
+- **Offen: Umbenennen des Repositorys in „stundenbuch“.** Nur sinnvoll, bevor Andreas die App auf dem iPhone installiert und echte Zeiten einträgt: Pages leitet nach einer Umbenennung nicht weiter, und die Home-Bildschirm-App müsste neu angelegt werden (iOS trennt deren Speicher). Sonst bleibt die Adresse `/takt/`; der Name in der App ist trotzdem „Stundenbuch“. Nach einer Umbenennung: `add_repo` für `stundenbuch`, Remote umstellen, README anpassen.
+- Von hier aus ist github.io nicht erreichbar (Proxy); ob die Seite steht, zeigt der grüne Schritt „deploy“ der Action.
+- **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau.
