@@ -63,6 +63,7 @@ export function NachtragenBlatt({
     let meldung: string;
 
     if (art === 'pause') {
+      if (!pauseVon || !pauseBis) return setFehler('Bitte gib Beginn und Ende der Pause ein.');
       const sitzungen = await db.sitzungen
         .where('start')
         .between(new Date(zeitpunkt(plusTage(datum, -1))).toISOString(), new Date(zeitpunkt(plusTage(datum, 2))).toISOString())

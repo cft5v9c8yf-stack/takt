@@ -110,6 +110,7 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
   const speichern = async () => {
     if (sollMin === null || sollMin <= 0 || sollMin > 24 * 60) return setFehler('Gib das Tagessoll als Stunden:Minuten ein, z. B. 8:00.');
     if (tage.length === 0) return setFehler('Wähle mindestens einen Arbeitstag.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ab)) return setFehler('Wähle, ab welchem Tag die neue Arbeitszeit gilt.');
     await speichere({ sollRegeln: setzeSollRegel(e.sollRegeln, { ab, tagessollMin: sollMin, arbeitstage: [...tage].sort() }) });
     setFehler(null);
     melden(`Neue Arbeitszeit gilt ab ${kurzesDatum(ab)}.`);

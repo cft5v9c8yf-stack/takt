@@ -54,9 +54,11 @@ export function BearbeitenBlatt({
 
   const speichern = async () => {
     const jetzt = Date.now();
-    const start = iso(neueZeit(roh.start, beginn));
-    const endeIso = laeuft ? null : ende ? iso(neueZeit(roh.ende!, ende)) : null;
+    // Ein geleertes Zeitfeld (iPhone: „Löschen“ im Zeitwähler) ergibt keine Zeit.
+    if (!beginn) return setFehler('Bitte gib einen Beginn ein.');
     if (!laeuft && !ende) return setFehler('Bitte gib ein Ende ein.');
+    const start = iso(neueZeit(roh.start, beginn));
+    const endeIso = laeuft ? null : iso(neueZeit(roh.ende!, ende));
     const korrekturen: Korrektur[] = [];
 
     if (eintrag.art === 'abschnitt') {

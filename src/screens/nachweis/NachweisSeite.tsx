@@ -59,7 +59,8 @@ export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: s
           <IconDrucken /> Drucken oder als PDF sichern
         </button>
         <p className="neben klein">
-          Im Druckdialog wählst du einen Drucker oder „Als PDF sichern“. Der Nachweis passt auf eine Seite DIN A4.
+          Im Druckdialog wählst du einen Drucker oder „Als PDF sichern“. Der Nachweis passt auf eine Seite DIN A4. Öffnet
+          sich auf dem iPhone kein Druckdialog, druck den Nachweis am PC oder öffne die Seite in Safari.
         </p>
       </div>
 
