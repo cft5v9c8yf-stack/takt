@@ -6,6 +6,7 @@ import '@fontsource/source-sans-3/latin-400.css';
 import '@fontsource/source-sans-3/latin-600.css';
 import './stil/tokens.css';
 import './stil/basis.css';
+import './stil/seiten.css';
 import { App } from './app/App';
 
 const root = document.getElementById('root');

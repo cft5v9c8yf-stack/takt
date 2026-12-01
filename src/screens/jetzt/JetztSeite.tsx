@@ -1,0 +1,351 @@
+import { useState } from 'react';
+import { useStempel } from '../../app/Stempel';
+import { leseZwischenablage } from '../../app/zwischenablage';
+import { begruessung, useRechnung } from '../../app/rechnung';
+import { href } from '../../app/route';
+import { useTicketLage, useUhr, zeitVon, type Grunddaten } from '../../daten/hooks';
+import { woche } from '../../logik/konto';
+import { hinweise } from '../../logik/pause';
+import { sollPrognose, type Prognose } from '../../logik/prognose';
+import { uebersichtFuer } from '../../logik/konto';
+import type { TagesUebersicht } from '../../logik/tag';
+import { ERGEBNIS_TEXT, type Ort } from '../../logik/typen';
+import { ermittleZustand, ZUSTAND_TEXT, type Zustand } from '../../logik/zustand';
+import {
+  aufMinute,
+  formatDauer,
+  formatKurz,
+  formatSaldo,
+  formatUhrzeit,
+  kickerDatum,
+  wochentag,
+} from '../../logik/zeit';
+import { HenochMotiv } from '../../ui/HenochMotiv';
+import { IconZahnrad } from '../../ui/Icons';
+import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
+import { NeuesTicketBlatt } from './NeuesTicketBlatt';
+import { TicketFertigBlatt } from './TicketFertigBlatt';
+import { VergessenBlatt } from './VergessenBlatt';
+
+export function JetztSeite({ g }: { g: Grunddaten }) {
+  const jetzt = useUhr();
+  const { heute, roh, kontext, offenerAbschnitt } = useRechnung(g, jetzt);
+  const tickets = useTicketLage();
+  const { ausfuehren } = useStempel();
+  const [blatt, setBlatt] = useState<null | 'ticket' | 'fertig'>(null);
+  const [ortWahl, setOrtWahl] = useState<Ort | null>(null);
+  const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
+  const [nochAmArbeiten, setNochAmArbeiten] = useState(false);
+
+  if (!tickets) return null;
+
+  // Vergessen auszustempeln: zuerst klären, dann geht es normal weiter.
+  if (offenerAbschnitt && offenerAbschnitt.datum < heute && !nochAmArbeiten) {
+    return (
+      <>
+        <Kopf heute={heute} />
+        <VergessenBlatt
+          g={g}
+          offen={offenerAbschnitt}
+          ticketLage={tickets}
+          onNochAmArbeiten={() => setNochAmArbeiten(true)}
+        />
+      </>
+    );
+  }
+
+  /** „+ Ticket“: Zwischenablage im selben Tipp lesen, dann das Blatt öffnen. */
+  const neuesTicket = () => {
+    setAblage(leseZwischenablage());
+    setBlatt('ticket');
+  };
+
+  const zustand = ermittleZustand(offenerAbschnitt, tickets.offeneSitzung);
+  const tag = uebersichtFuer(heute, roh, kontext);
+  // Vor dem Start rechnet die Prognose mit der gerundeten Minute, wie das Stempeln selbst.
+  const prognose = sollPrognose(
+    roh.abschnitteNachTag.get(heute) ?? [],
+    tag.sollMs,
+    g.einst.pausenregeln,
+    zustand === 'feierabend' ? aufMinute(jetzt) : jetzt,
+  );
+  const w = woche(heute, roh, kontext);
+  const ort: Ort = ortWahl ?? roh.tage.get(heute)?.ort ?? g.einst.ortJeWochentag[wochentag(heute)] ?? 'homeoffice';
+  const kategorie = (id?: string) => g.kategorien.find((k) => k.id === id)?.name;
+
+  const ticketStartText = (nummer: string) => () => `Ticket ${nummer} gestartet`;
+
+  const blaetter = (
+    <>
+      {blatt === 'ticket' && (
+        <NeuesTicketBlatt
+          g={g}
+          lage={tickets}
+          zwischenablage={ablage}
+          onSchliessen={() => setBlatt(null)}
+          onStarten={async (nummer, kategorieId, stichwort) => {
+            const ok = await ausfuehren({ art: 'ticketStarten', nummer, kategorieId, stichwort, ort }, ticketStartText(nummer));
+            if (ok) setBlatt(null);
+          }}
+        />
+      )}
+      {blatt === 'fertig' && tickets.laufendesTicket && (
+        <TicketFertigBlatt
+          nummer={tickets.laufendesTicket.nummer}
+          onSchliessen={() => setBlatt(null)}
+          onErgebnis={async (ergebnis) => {
+            const nummer = tickets.laufendesTicket!.nummer;
+            setBlatt(null);
+            await ausfuehren({ art: 'ticketFertig', ergebnis }, () => `Ticket ${nummer}: ${ERGEBNIS_TEXT[ergebnis]}`);
+          }}
+        />
+      )}
+    </>
+  );
+
+  if (zustand === 'feierabend') {
+    return (
+      <>
+        <Kopf heute={heute} />
+        <h1 className="ueberschrift begruessung">
+          {begruessung(jetzt)}
+          {g.einst.name ? `, ${g.einst.name}` : ''}.
+        </h1>
+        <p className="satz">{vorStartSatz(tag, prognose)}</p>
+        <div className="motiv">
+          <HenochMotiv breite={260} />
+        </div>
+        <div className="stapel">
+          <div className="umschalter" role="group" aria-label="Arbeitsort">
+            {(['homeoffice', 'buero'] as const).map((o) => (
+              <button key={o} type="button" aria-pressed={ort === o} onClick={() => setOrtWahl(o)}>
+                {o === 'homeoffice' ? 'Homeoffice' : 'Büro'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="knopf knopf-haupt"
+            onClick={() => ausfuehren({ art: 'beginnen', ort }, (t) => `Arbeit begonnen um ${formatUhrzeit(t)}`)}
+          >
+            Arbeit beginnen
+          </button>
+          <button type="button" className="textknopf" onClick={neuesTicket}>
+            + Mit einem Ticket beginnen
+          </button>
+        </div>
+        <p className="wochenzeile neben">
+          Diese Woche: <span className="zahl">{formatDauer(w.summe.nettoMs)}</span> von{' '}
+          <span className="zahl">{formatDauer(w.summe.sollMs)}</span> h · Saldo{' '}
+          <span className={`zahl ${saldoKlasse(w.summe.saldoMs)}`}>{formatSaldo(w.summe.saldoMs)}</span>
+        </p>
+        {blaetter}
+      </>
+    );
+  }
+
+  const laufendes = tickets.laufendesTicket;
+  const pausenDauer = offenerAbschnitt && zustand === 'pause' ? jetzt - Date.parse(offenerAbschnitt.start) : 0;
+  const grosseZeit =
+    zustand === 'ticket' && laufendes
+      ? zeitVon(tickets, laufendes.id, jetzt)
+      : zustand === 'pause'
+        ? pausenDauer
+        : tag.nettoMs;
+  const meldungen = zustand === 'pause' ? [] : hinweise(tag.nettoMs, tag.pausenDauern, g.einst.pausenregeln, g.einst.hoechstMin);
+  const anteil = tag.sollMs > 0 ? Math.min(1, tag.nettoMs / tag.sollMs) : 1;
+
+  return (
+    <>
+      <Kopf heute={heute} />
+      <p className={`zustand zustand-${zustand}`}>
+        <span className="zustand-punkt" aria-hidden="true" />
+        {ZUSTAND_TEXT[zustand]}
+        {zustand === 'pause' && tickets.pausiertesTicket && (
+          <span className="neben"> · Ticket {tickets.pausiertesTicket.nummer} ruht</span>
+        )}
+      </p>
+      {zustand === 'ticket' && laufendes && (
+        <div className="ticket-kopf">
+          <h1 className="ueberschrift">Ticket {laufendes.nummer}</h1>
+          {(kategorie(laufendes.kategorieId) || laufendes.stichwort) && (
+            <p className="neben">{[kategorie(laufendes.kategorieId), laufendes.stichwort].filter(Boolean).join(' · ')}</p>
+          )}
+        </div>
+      )}
+      <p className="grosse-zeit zahl" aria-live="off">
+        {formatDauer(grosseZeit)}
+      </p>
+      <p className="grosse-zeit-unter neben">
+        {zustand === 'ticket' ? 'Zeit an diesem Ticket' : zustand === 'pause' ? `Pause seit ${formatUhrzeit(Date.parse(offenerAbschnitt!.start))}` : 'Arbeitszeit heute'}
+      </p>
+
+      {meldungen.map((m) => (
+        <p key={m.art} className="hinweis" role="alert">
+          {m.text}
+        </p>
+      ))}
+
+      <div className="stapel knoepfe">
+        {zustand === 'arbeit' && (
+          <div className="knopf-reihe">
+            <button type="button" className="knopf knopf-haupt" onClick={neuesTicket}>
+              + Ticket
+            </button>
+            <button
+              type="button"
+              className="knopf"
+              onClick={() => ausfuehren({ art: 'pause' }, (t) => `Pause seit ${formatUhrzeit(t)}`)}
+            >
+              Pause
+            </button>
+          </div>
+        )}
+        {zustand === 'ticket' && (
+          <>
+            <div className="knopf-reihe">
+              <button type="button" className="knopf knopf-haupt" onClick={() => setBlatt('fertig')}>
+                Ticket fertig
+              </button>
+              <button
+                type="button"
+                className="knopf"
+                onClick={() => ausfuehren({ art: 'pause' }, (t) => `Pause seit ${formatUhrzeit(t)}`)}
+              >
+                Pause
+              </button>
+            </div>
+            <button type="button" className="textknopf" onClick={neuesTicket}>
+              + Anderes Ticket starten
+            </button>
+          </>
+        )}
+        {zustand === 'pause' && (
+          <button
+            type="button"
+            className="knopf knopf-haupt"
+            onClick={() =>
+              ausfuehren({ art: 'weiter' }, (t) =>
+                tickets.pausiertesTicket
+                  ? `Weiter um ${formatUhrzeit(t)} mit Ticket ${tickets.pausiertesTicket.nummer}`
+                  : `Weiter um ${formatUhrzeit(t)}`,
+              )
+            }
+          >
+            Weiter
+          </button>
+        )}
+      </div>
+
+      <section className="karte arbeitstag" aria-labelledby="arbeitstag-titel">
+        <h2 id="arbeitstag-titel" className="abschnitt-titel">
+          Arbeitstag
+        </h2>
+        <p className="arbeitstag-netto">
+          <span className="zahl gross">{formatDauer(tag.nettoMs)}</span>
+          {tag.sollMs > 0 && (
+            <span className="neben">
+              {' '}
+              von <span className="zahl">{formatDauer(tag.sollMs)}</span> h
+            </span>
+          )}
+        </p>
+        <div className="fortschritt" aria-hidden="true">
+          <div style={{ width: `${anteil * 100}%` }} />
+        </div>
+        <p className="arbeitstag-prognose">{prognoseText(prognose, tag, zustand === 'pause')}</p>
+        <Kennwerte
+          werte={[
+            { titel: 'Beginn', wert: tag.beginn !== null ? formatUhrzeit(tag.beginn) : '–' },
+            { titel: 'Pause', wert: formatDauer(tag.pauseMs) },
+            { titel: 'Woche', wert: formatSaldo(w.summe.saldoMs), klasse: saldoKlasse(w.summe.saldoMs) },
+          ]}
+        />
+      </section>
+
+      {tickets.ruhende.length > 0 && zustand !== 'pause' && (
+        <section className="ruhend" aria-labelledby="ruhend-titel">
+          <h2 id="ruhend-titel" className="abschnitt-titel">
+            Ruhend
+          </h2>
+          <div className="chips">
+            {tickets.ruhende.slice(0, 12).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="chip"
+                onClick={() =>
+                  ausfuehren(
+                    { art: 'ticketStarten', nummer: t.nummer, bestehend: t, ort },
+                    ticketStartText(t.nummer),
+                  )
+                }
+                aria-label={`Ticket ${t.nummer} fortsetzen, bisher ${formatDauer(zeitVon(tickets, t.id, jetzt))}`}
+              >
+                <span className="zahl">{t.nummer}</span>
+                <span className="neben zahl">{formatDauer(zeitVon(tickets, t.id, jetzt))}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="feierabend-zeile">
+        <button
+          type="button"
+          className="textknopf gedaempft"
+          onClick={() => ausfuehren({ art: 'feierabend' }, (t) => `Feierabend um ${formatUhrzeit(zustand === 'pause' ? Date.parse(offenerAbschnitt!.start) : t)}`)}
+        >
+          Feierabend
+        </button>
+      </div>
+      {blaetter}
+    </>
+  );
+}
+
+function Kopf({ heute }: { heute: string }) {
+  return (
+    <div className="seite-kopf">
+      <p className="kicker">{kickerDatum(heute)}</p>
+      <a className="icon-knopf kopf-zahnrad" href={href({ seite: 'einstellungen' })} aria-label="Einstellungen">
+        <IconZahnrad />
+      </a>
+    </div>
+  );
+}
+
+function freiText(tag: TagesUebersicht): string {
+  switch (tag.typ) {
+    case 'feiertag':
+      return tag.feiertagName ? `Heute ist ${tag.feiertagName}, ein Feiertag.` : 'Heute ist ein Feiertag.';
+    case 'urlaub':
+      return 'Heute hast du Urlaub.';
+    case 'krank':
+      return 'Heute bist du krankgemeldet. Gute Besserung.';
+    default:
+      return 'Heute ist kein Arbeitstag.';
+  }
+}
+
+function vorStartSatz(tag: TagesUebersicht, p: Prognose): string {
+  if (p.art === 'kein-soll') return freiText(tag);
+  if (p.art === 'erreicht') return `Dein Soll für heute ist erreicht (${formatSaldo(p.plusMs)}).`;
+  const mitPause = p.fehlendePauseMs > 0 ? ` mit ${formatKurz(p.fehlendePauseMs)} Pause` : '';
+  const anfang = tag.nettoMs > 0 ? 'Machst du jetzt weiter' : 'Beginnst du jetzt';
+  return `${anfang}, ist dein Soll${mitPause} um ${formatUhrzeit(p.um)} erreicht.`;
+}
+
+function prognoseText(p: Prognose, tag: TagesUebersicht, inPause: boolean): string {
+  if (p.art === 'kein-soll') return `${freiText(tag)} Alles zählt als Mehrarbeit.`;
+  if (p.art === 'erreicht') return `Soll erreicht seit ${formatUhrzeit(p.seit)} · ${formatSaldo(p.plusMs)}`;
+  if (inPause) {
+    return p.fehlendePauseMs > 0
+      ? `Soll erreicht um ${formatUhrzeit(p.um)}. Die Pflichtpause dauert noch ${formatKurz(p.fehlendePauseMs)}.`
+      : `Soll erreicht um ${formatUhrzeit(p.um)}, wenn du jetzt weitermachst.`;
+  }
+  const mitPause = p.fehlendePauseMs > 0 ? ` (mit ${formatKurz(p.fehlendePauseMs)} Pause)` : '';
+  return `Soll erreicht um ${formatUhrzeit(p.um)}${mitPause}`;
+}
+
+export type { Zustand };

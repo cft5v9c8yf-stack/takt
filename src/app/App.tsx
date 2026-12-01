@@ -1,25 +1,63 @@
+import { useEffect } from 'react';
+import { fordereDauerhaftenSpeicher, initialisiere } from '../daten/aktionen';
+import { useGrunddaten } from '../daten/hooks';
+import type { Darstellung } from '../logik/typen';
+import { JetztSeite } from '../screens/jetzt/JetztSeite';
 import { useRoute } from './route';
+import { StempelProvider } from './Stempel';
 import { Tabbar } from './Tabbar';
 import { UpdateLeiste } from './UpdateLeiste';
-import { HenochMotiv } from '../ui/HenochMotiv';
 
 export function App() {
   const route = useRoute();
-  const heute = new Date();
-  const kicker = heute.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const g = useGrunddaten();
+
+  useEffect(() => {
+    initialisiere().catch((e) => console.error(e));
+    void fordereDauerhaftenSpeicher();
+  }, []);
+
+  useDarstellung(g?.einst.darstellung);
+
   return (
-    <div className="app">
-      <main className="seite">
-        <p className="kicker">{kicker.replace(',', ' ·')}</p>
-        <h1 className="ueberschrift">Takt wird gebaut.</h1>
-        <p className="neben">Diese Seite ist das Gerüst. Füge sie zum Home-Bildschirm hinzu und öffne sie im Flugmodus.</p>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '24px 0' }}>
-          <HenochMotiv />
-        </div>
-        <p className="neben">Seite: {route.seite} · Version {__APP_VERSION__}</p>
-      </main>
-      <Tabbar route={route} />
-      <UpdateLeiste />
-    </div>
+    <StempelProvider>
+      <div className="app">
+        <main className="seite">
+          {!g ? null : route.seite === 'jetzt' ? (
+            <JetztSeite g={g} />
+          ) : (
+            <Platzhalter titel={route.seite} />
+          )}
+        </main>
+        <Tabbar route={route} />
+        <UpdateLeiste />
+      </div>
+    </StempelProvider>
   );
+}
+
+function Platzhalter({ titel }: { titel: string }) {
+  return (
+    <>
+      <p className="kicker">{titel}</p>
+      <h1 className="ueberschrift">Folgt in einem der nächsten Schritte.</h1>
+      <p className="neben">Version {__APP_VERSION__}</p>
+    </>
+  );
+}
+
+/** Hell, dunkel oder wie das System; für den ersten Aufbau auch in localStorage gemerkt. */
+function useDarstellung(d: Darstellung | undefined) {
+  useEffect(() => {
+    if (!d) return;
+    const root = document.documentElement;
+    if (d === 'hell') root.setAttribute('data-theme', 'light');
+    else if (d === 'dunkel') root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    try {
+      localStorage.setItem('takt:darstellung', d);
+    } catch {
+      // Ohne localStorage gilt die Einstellung erst nach dem Laden der Daten.
+    }
+  }, [d]);
 }

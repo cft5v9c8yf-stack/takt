@@ -1,0 +1,20 @@
+import type { ReactNode } from 'react';
+
+/** Zeile mit zwei bis vier Kennwerten: kleine Beschriftung, Zahl darunter. */
+export function Kennwerte({ werte }: { werte: { titel: string; wert: ReactNode; klasse?: string }[] }) {
+  return (
+    <dl className="kennwerte" style={{ gridTemplateColumns: `repeat(${werte.length}, 1fr)` }}>
+      {werte.map((w) => (
+        <div key={w.titel}>
+          <dt>{w.titel}</dt>
+          <dd className={`zahl ${w.klasse ?? ''}`}>{w.wert}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Saldo in gold, negativ in rubric. */
+export function saldoKlasse(ms: number): string {
+  return Math.floor(ms / 60000) < 0 ? 'negativ' : 'positiv';
+}

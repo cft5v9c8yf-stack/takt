@@ -1,0 +1,254 @@
+/* ------------------------------------------------------------ Jetzt */
+
+.kopf-zahnrad {
+  margin: -12px -10px 0 0;
+  color: var(--muted);
+}
+
+.begruessung {
+  margin-top: 6px;
+}
+
+.satz {
+  margin: 10px 0 0;
+  font-size: 18px;
+}
+
+.motiv {
+  display: flex;
+  justify-content: center;
+  margin: 18px 0 22px;
+}
+.motiv svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.wochenzeile {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 15px;
+}
+
+.positiv {
+  color: var(--gold);
+}
+.negativ {
+  color: var(--rubric);
+}
+
+.zustand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+}
+.zustand .neben {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: 14px;
+}
+.zustand-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.zustand-arbeit .zustand-punkt {
+  background: var(--accent);
+}
+.zustand-ticket .zustand-punkt {
+  background: var(--sun);
+}
+.zustand-pause .zustand-punkt {
+  background: transparent;
+  border: 2px solid var(--muted);
+}
+
+.ticket-kopf {
+  margin-top: 10px;
+}
+.ticket-kopf .neben {
+  margin: 4px 0 0;
+}
+
+.grosse-zeit {
+  margin: 14px 0 0;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.grosse-zeit-unter {
+  margin: 6px 0 18px;
+  font-size: 15px;
+}
+
+.knoepfe {
+  margin: 16px 0 20px;
+}
+.knoepfe .textknopf {
+  justify-self: center;
+}
+
+.hinweis + .hinweis,
+.hinweis + .knoepfe {
+  margin-top: 10px;
+}
+
+.arbeitstag {
+  display: grid;
+  gap: 8px;
+}
+.arbeitstag-netto {
+  margin: 4px 0 0;
+}
+.arbeitstag-netto .gross {
+  font-size: 30px;
+}
+.arbeitstag-prognose {
+  margin: 0;
+  font-size: 16px;
+}
+
+.fortschritt {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.fortschritt > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.kennwerte {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.kennwerte div {
+  min-width: 0;
+}
+.kennwerte dt {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kennwerte dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+
+.ruhend {
+  margin-top: 22px;
+}
+.ruhend .chips {
+  margin-top: 8px;
+}
+
+.feierabend-zeile {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+/* ------------------------------------------------------------ Neues Ticket */
+
+.vorschlag {
+  min-height: var(--ziel);
+  border: 1.5px dashed var(--sun);
+  border-radius: var(--radius-knopf);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+
+.nummer-feld {
+  display: block;
+}
+.nummer-eingabe {
+  width: 100%;
+  border: 0;
+  border-bottom: 1.5px solid var(--rule);
+  background: transparent;
+  font-size: 44px;
+  line-height: 1.2;
+  padding: 4px 0;
+  text-align: center;
+  caret-color: var(--sun);
+}
+.nummer-eingabe:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.nummer-eingabe::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.nummer-hinweis {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 15px;
+  min-height: 1.4em;
+}
+
+.ziffernblock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.taste {
+  min-height: 54px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.taste:active {
+  background: var(--rule);
+}
+
+.textknopf.links {
+  justify-self: start;
+  padding-left: 0;
+}
+
+.ergebnis-knopf {
+  min-height: 64px;
+  font-size: 19px;
+}
+
+.klein {
+  font-size: 14px;
+  margin: 0;
+}
+
+.zeit-gross {
+  font-size: 28px;
+  min-height: 56px;
+}
+
+/* ------------------------------------------------------------ Breite Fenster (PC) */
+
+@media (min-width: 720px) {
+  .grosse-zeit {
+    font-size: 88px;
+  }
+}

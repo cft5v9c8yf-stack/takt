@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { useStempel } from '../../app/Stempel';
+import { feierabendNachtragen } from '../../daten/aktionen';
+import type { Grunddaten, TicketLage } from '../../daten/hooks';
+import { uebersichtFuer, rohdaten } from '../../logik/konto';
+import type { Abschnitt } from '../../logik/typen';
+import { datumVon, formatUhrzeit, plusTage, uhrzeitFeld, wochentagName, zeitpunkt, kickerDatum } from '../../logik/zeit';
+import { Blatt } from '../../ui/Blatt';
+
+/**
+ * Vergessen auszustempeln (7.6): Ein Abschnitt eines früheren Tages ist noch offen.
+ * Vorschlag für den Feierabend: die Uhrzeit, zu der das Soll erreicht war.
+ */
+export function VergessenBlatt({
+  g,
+  offen,
+  ticketLage,
+  onNochAmArbeiten,
+}: {
+  g: Grunddaten;
+  offen: Abschnitt;
+  ticketLage: TicketLage;
+  onNochAmArbeiten: () => void;
+}) {
+  const { melden } = useStempel();
+  const jetzt = Date.now();
+  const beginn = Date.parse(offen.start);
+  const wann = offen.datum === plusTage(datumVon(jetzt), -1) ? 'gestern' : `am ${wochentagName(offen.datum)}`;
+
+  const vorschlag = (() => {
+    const roh = rohdaten(g.tage, g.abschnitte.filter((a) => a.id !== offen.id));
+    const tag = uebersichtFuer(offen.datum, roh, { einst: g.einst, jetzt, heute: datumVon(jetzt) });
+    const rest = Math.max(60_000, tag.sollMs - tag.nettoMs);
+    return Math.min(beginn + rest, zeitpunkt(offen.datum, '23:59'));
+  })();
+  const [uhrzeit, setUhrzeit] = useState(uhrzeitFeld(vorschlag));
+  const [fehler, setFehler] = useState<string | null>(null);
+
+  const speichern = async (ende: number) => {
+    try {
+      await feierabendNachtragen(ende);
+      melden(`Feierabend für ${kickerDatum(offen.datum)} nachgetragen.`);
+    } catch (e) {
+      setFehler(e instanceof Error ? e.message : 'Das ließ sich nicht speichern.');
+    }
+  };
+
+  if (offen.art === 'pause') {
+    return (
+      <Blatt titel="Noch in der Pause">
+        <div className="stapel">
+          <p>
+            {wann[0]!.toUpperCase() + wann.slice(1)} lief noch eine Pause seit {formatUhrzeit(beginn)}
+            {ticketLage.pausiertesTicket ? ` (Ticket ${ticketLage.pausiertesTicket.nummer})` : ''}. Takt setzt den
+            Feierabend auf den Beginn der Pause. Hast du danach weitergearbeitet, trag die Zeit im Verlauf nach.
+          </p>
+          {fehler && <p className="fehler">{fehler}</p>}
+          <button type="button" className="knopf knopf-haupt" onClick={() => speichern(beginn)}>
+            Feierabend um {formatUhrzeit(beginn)} eintragen
+          </button>
+        </div>
+      </Blatt>
+    );
+  }
+
+  return (
+    <Blatt titel="Feierabend nachtragen">
+      <div className="stapel">
+        <p>
+          Du warst {wann} noch eingestempelt (seit {formatUhrzeit(beginn)}
+          {ticketLage.laufendesTicket ? `, Ticket ${ticketLage.laufendesTicket.nummer}` : ''}). Wann war Feierabend?
+        </p>
+        <label className="feld">
+          <span>Feierabend {kickerDatum(offen.datum)}</span>
+          <input
+            className="eingabe zeit-gross"
+            type="time"
+            value={uhrzeit}
+            onChange={(e) => {
+              setUhrzeit(e.target.value);
+              setFehler(null);
+            }}
+          />
+        </label>
+        <p className="neben klein">Vorschlag: die Uhrzeit, zu der dein Soll erreicht war. Die Korrektur steht im Änderungsprotokoll.</p>
+        {fehler && <p className="fehler">{fehler}</p>}
+        <button
+          type="button"
+          className="knopf knopf-haupt"
+          disabled={!uhrzeit}
+          onClick={() => speichern(zeitpunkt(offen.datum, uhrzeit))}
+        >
+          Feierabend eintragen
+        </button>
+        <button type="button" className="textknopf" onClick={onNochAmArbeiten}>
+          Ich arbeite noch (über Mitternacht)
+        </button>
+      </div>
+    </Blatt>
+  );
+}
