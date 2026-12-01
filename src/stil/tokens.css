@@ -1,0 +1,71 @@
+/* Farben, Schriften und Maße im Henoch-Design.
+   muted ist gegenüber der Vorgabe (#636a76) minimal dunkler (#5f6672), damit Nebentext
+   auch auf sheet-Karten 4,5:1 erreicht (4,69:1). sun ist nie Textfarbe, nur Flächen und Punkte.
+   Der Test src/stil/kontrast.test.ts prüft alle Textpaare in hell und dunkel. */
+:root {
+  --paper: #f6f4ef;
+  --sheet: #ebe7df;
+  --ink: #1d2330;
+  --muted: #5f6672;
+  --rule: #ddd8ce;
+  --rubric: #8c2f2f;
+  --gold: #7f6200;
+  --sun: #c49c00;
+  --accent: #2e4057;
+
+  /* Zarte Flächen für den Monatskalender und Hinweise (aus den Grundfarben gemischt). */
+  --gold-zart: color-mix(in srgb, var(--sun) 16%, var(--paper));
+  --rubric-zart: color-mix(in srgb, var(--rubric) 10%, var(--paper));
+  --leer: color-mix(in srgb, var(--rule) 70%, var(--paper));
+
+  --serif: 'Literata', Georgia, 'Times New Roman', serif;
+  --sans: 'Source Sans 3', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+
+  --radius-knopf: 14px;
+  --radius-karte: 16px;
+  --radius-chip: 20px;
+  --knopf-hoehe: 56px;
+  --ziel: 44px;
+  --rand: 20px;
+  --breite: 560px;
+  --tabbar: 64px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #131a26;
+    --sheet: #1b2432;
+    --ink: #e8e3d8;
+    --muted: #9aa2af;
+    --rule: #2c3748;
+    --rubric: #e07a6e;
+    --gold: #e0b93a;
+    --sun: #d9ae00;
+    --accent: #8fb3d9;
+    --gold-zart: color-mix(in srgb, var(--sun) 14%, var(--paper));
+    --rubric-zart: color-mix(in srgb, var(--rubric) 14%, var(--paper));
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #131a26;
+  --sheet: #1b2432;
+  --ink: #e8e3d8;
+  --muted: #9aa2af;
+  --rule: #2c3748;
+  --rubric: #e07a6e;
+  --gold: #e0b93a;
+  --sun: #d9ae00;
+  --accent: #8fb3d9;
+  --gold-zart: color-mix(in srgb, var(--sun) 14%, var(--paper));
+  --rubric-zart: color-mix(in srgb, var(--rubric) 14%, var(--paper));
+  color-scheme: dark;
+}

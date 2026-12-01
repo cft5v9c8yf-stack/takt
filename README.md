@@ -1,0 +1,23 @@
+# Takt
+
+Takt ist eine schlanke Zeiterfassung für den Arbeitstag als Support Agent. Die App ist mein Arbeitszeitnachweis: Sie erfasst Arbeitszeit, Pausen und die Zeit an Tickets, rechnet Soll, Saldo und Überstundenkonto und druckt einen monatlichen Stundennachweis zum Unterschreiben. Sie läuft vollständig offline auf dem iPhone (als Web-App auf dem Home-Bildschirm) und im Browser am PC. Es gibt kein Konto, keine Cloud und kein Tracking; gespeichert werden nur Zeiten und Ticketnummern, keine Kundendaten.
+
+**Veröffentlicht:** https://cft5v9c8yf-stack.github.io/takt/
+
+## Bedienung in fünf Sätzen
+
+1. Morgens tippst du auf „Arbeit beginnen“, zur Pause auf „Pause“, danach auf „Weiter“ und abends auf „Feierabend“.
+2. Ein Ticket startest du mit „+ Ticket“, der Nummer und „Ticket starten“; seine Zeit läuft mit und ruht von selbst in der Pause.
+3. „Jetzt“ zeigt dir, wann dein Soll erreicht ist, und erinnert an die Pflichtpause.
+4. Im „Verlauf“ korrigierst du Zeiten, trägst vergangene Tage nach und setzt Urlaub, krank oder Gleitzeit-Abbau; jede Korrektur steht im Änderungsprotokoll.
+5. Die „Auswertung“ zeigt Woche und Überstundenkonto, und aus den Einstellungen druckst du den Stundennachweis eines Monats.
+
+## Backup
+
+Alle Daten liegen nur auf dem Gerät, in der Datenbank des Browsers. iPhone und PC haben jeweils ihre eigenen Daten. Sichere deshalb regelmäßig unter **Einstellungen → Daten → Backup exportieren** eine JSON-Datei (z. B. in iCloud Drive oder OneDrive); Takt erinnert freitags daran. Ein Import ersetzt nach Vorschau und Bestätigung alle Daten auf dem Gerät.
+
+Die Daten hängen an der Adresse der App. Zieht die App einmal um, gehen die Daten über Backup und Import mit.
+
+## Technik
+
+React, Vite und TypeScript; Speicherung in IndexedDB über Dexie; PWA über `vite-plugin-pwa`; Tests mit Vitest. Die gesamte Rechenlogik liegt als reine Funktionen in `src/logik/`. Jeder Push auf `main` wird über GitHub Actions getestet, gebaut und auf GitHub Pages veröffentlicht.

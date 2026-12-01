@@ -1,0 +1,470 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.visuell-versteckt {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------ Schrift */
+
+/* Alle Zeiten und Kennzahlen: Literata mit gleich breiten Ziffern, damit nichts springt. */
+.zahl {
+  font-family: var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker,
+.abschnitt-titel {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  margin: 0;
+}
+.kicker {
+  color: var(--gold);
+}
+.abschnitt-titel {
+  color: var(--muted);
+}
+
+.ueberschrift {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.neben {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------ Seite */
+
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.seite {
+  max-width: var(--breite);
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 18px) calc(var(--rand) + var(--safe-right))
+    calc(var(--tabbar) + var(--safe-bottom) + 32px) calc(var(--rand) + var(--safe-left));
+}
+
+.seite-kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ------------------------------------------------------------ Knöpfe */
+
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--knopf-hoehe);
+  padding: 0 22px;
+  border-radius: var(--radius-knopf);
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  width: 100%;
+  touch-action: manipulation;
+}
+.knopf-haupt {
+  background: var(--ink);
+  color: var(--paper);
+}
+.knopf:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.knopf:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.knopf-reihe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Textlink-Knopf, z. B. „Feierabend“: bewusst unauffällig, aber 44 px hoch. */
+.textknopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ziel);
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.textknopf.gedaempft {
+  color: var(--muted);
+}
+
+.icon-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ziel);
+  height: var(--ziel);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  flex: none;
+}
+.icon-knopf:disabled {
+  opacity: 0.3;
+}
+
+.punkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sun);
+  flex: none;
+}
+
+/* ------------------------------------------------------------ Karten, Chips */
+
+.karte {
+  background: var(--sheet);
+  border-radius: var(--radius-karte);
+  padding: 16px 18px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+  margin: 0 calc(-1 * var(--rand));
+  padding-left: var(--rand);
+  padding-right: var(--rand);
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chips.umbrechend {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ziel);
+  padding: 0 16px;
+  border-radius: var(--radius-chip);
+  border: 1.5px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.chip .zahl {
+  font-size: 15px;
+}
+
+/* Umschalter wie „Homeoffice | Büro“ */
+.umschalter {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-knopf);
+  background: var(--sheet);
+}
+.umschalter button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--muted);
+}
+.umschalter button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------ Felder */
+
+.feld {
+  display: grid;
+  gap: 6px;
+}
+.feld > span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.eingabe {
+  min-height: var(--ziel);
+  padding: 8px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  width: 100%;
+  font-size: 17px;
+}
+.eingabe:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+input[type='time'].eingabe,
+input[type='date'].eingabe {
+  font-family: var(--serif);
+  font-variant-numeric: tabular-nums;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fehler {
+  color: var(--rubric);
+  font-size: 15px;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ Navigation unten */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.tabbar-innen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  max-width: var(--breite);
+}
+.tabbar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--tabbar);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.tabbar a[aria-current='page'] {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------ Blatt von unten */
+
+.blatt-hintergrund {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: einblenden 0.15s ease-out;
+}
+.blatt {
+  width: 100%;
+  max-width: var(--breite);
+  max-height: calc(100dvh - var(--safe-top) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border-radius: 20px 20px 0 0;
+  padding: 10px calc(var(--rand) + var(--safe-right)) calc(var(--safe-bottom) + 20px)
+    calc(var(--rand) + var(--safe-left));
+  animation: hochschieben 0.2s ease-out;
+}
+.blatt-griff {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rule);
+  margin: 0 auto 10px;
+}
+.blatt-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.blatt-kopf h2 {
+  font-size: 24px;
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hochschieben {
+  from {
+    transform: translateY(40px);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blatt,
+  .blatt-hintergrund {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ Leisten */
+
+.leiste {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar) + var(--safe-bottom) + 12px);
+  z-index: 30;
+  width: calc(100% - 2 * var(--rand));
+  max-width: calc(var(--breite) - 2 * var(--rand));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 6px 4px 18px;
+  border-radius: var(--radius-knopf);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+}
+.leiste .textknopf {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hinweis {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-karte);
+  border: 1.5px solid var(--rubric);
+  color: var(--rubric);
+  font-size: 16px;
+  font-weight: 600;
+}
+.hinweis.ruhig {
+  border-color: var(--rule);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.stapel {
+  display: grid;
+  gap: 12px;
+}
+
+.leiste.leiste-oben {
+  bottom: auto;
+  top: calc(var(--safe-top) + 10px);
+}
