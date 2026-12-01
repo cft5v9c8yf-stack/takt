@@ -28,9 +28,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Der Pfad folgt dem Namen des Repositorys (…github.io/<name>/), damit eine Umbenennung nichts bricht.
       - run: npm run build
         env:
-          BASE_PATH: /stundenbuch/
+          BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

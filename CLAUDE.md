@@ -42,6 +42,6 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 
 - **Phase 1 ist umgesetzt** (Version 0.6.0): Jetzt, Tickets, vergessener Feierabend, Verlauf mit Korrekturen und Nachtragen, Auswertung Woche, Einstellungen, Backup, Änderungsprotokoll, Stundennachweis. Offline geprüft.
 - **Name: „Stundenbuch“** (Andreas, 01.12.2026). Doppelsinn: das alte Gebetbuch der Tageszeiten und wörtlich das Buch der Stunden. Im Text mit Artikel („das Stundenbuch“, „des Stundenbuchs“). Leitvers innen unter „Über das Stundenbuch“: Kol 3,23 (Luther 1912, wortgetreu); nicht auf dem Stundennachweis. Repository und Adresse heißen `stundenbuch`, Datenbank und Backup-Format ebenso (umbenannt, bevor echte Daten existierten).
-- **Offen: das Zeichen.** Das Symbol ist noch der Platzhalter (Henoch-Zeichen auf dunklem Grund); Entwürfe für das Stundenbuch liegen bei Andreas. Symbole erzeugt `npm run icons` aus `scripts/icons.cjs`.
+- **Zeichen.** Gewählt (vorläufig, Andreas kann tauschen): Variante A, aus dem offenen Buch geht die Sonne mit den Ringen auf. Alternative B: Buch mit Sonne und zwölf Stundenstrichen. Symbole erzeugt `npm run icons` aus `scripts/icons.cjs`.
 - **Offen: Veröffentlichung.** Das Repository ist privat angelegt; Andreas stellt es öffentlich und wählt unter Settings → Pages „GitHub Actions“. Bis dahin schlägt nur der Schritt „deploy“ der Action fehl, Tests und Build laufen.
 - **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau (u. a. `erinnerungen` schon in den Einstellungen).
