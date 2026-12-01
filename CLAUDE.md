@@ -37,3 +37,10 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 - Commit-Nachrichten auf Deutsch. Jede sichtbare Änderung hebt die Version in `package.json` und `package-lock.json`.
 - Code: Fachbegriffe deutsch wie im Datenmodell (`abschnitte`, `sitzungen`, `tagessollMin`), Kommentare deutsch.
 - Keine schweren UI-Bibliotheken. Icons als Inline-SVG (Strich 1,6).
+
+## Stand (01.12.2026)
+
+- **Phase 1 ist umgesetzt** (Version 0.6.0): Jetzt, Tickets, vergessener Feierabend, Verlauf mit Korrekturen und Nachtragen, Auswertung Woche, Einstellungen, Backup, Änderungsprotokoll, Stundennachweis. Offline geprüft.
+- **Offen: Name und Logo.** „Takt“ ist ein Arbeitstitel, das Symbol ein Platzhalter. Vorschläge an Andreas: Meine Zeit (Ps 31,16), Zwölf Stunden (Joh 11,9), Weinberg (Mt 20,1–2), Werk der Hände (Ps 90,17); von „Tagwerk“ abgeraten (2 Mo 5,13). Vor echter Nutzung festlegen: Der Name bestimmt Repository und Adresse, an der die Daten hängen. Beim Umbenennen anpassen: Repository, `base` in `vite.config.ts`, Manifest, `index.html`, Texte, README, Symbole (`npm run icons`).
+- **Offen: Veröffentlichung.** Das Repository ist privat angelegt; Andreas stellt es öffentlich und wählt unter Settings → Pages „GitHub Actions“. Bis dahin schlägt nur der Schritt „deploy“ der Action fehl, Tests und Build laufen.
+- **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau (u. a. `erinnerungen` schon in den Einstellungen).
