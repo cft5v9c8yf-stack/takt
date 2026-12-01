@@ -7,6 +7,7 @@ import { VerlaufSeite } from '../screens/verlauf/VerlaufSeite';
 import { AuswertungSeite } from '../screens/auswertung/AuswertungSeite';
 import { EinstellungenSeite } from '../screens/einstellungen/EinstellungenSeite';
 import { ProtokollSeite } from '../screens/einstellungen/ProtokollSeite';
+import { NachweisSeite } from '../screens/nachweis/NachweisSeite';
 import { useRoute } from './route';
 import { StempelProvider } from './Stempel';
 import { Tabbar } from './Tabbar';
@@ -38,23 +39,13 @@ export function App() {
           ) : route.seite === 'protokoll' ? (
             <ProtokollSeite g={g} />
           ) : (
-            <Platzhalter titel={route.seite} />
+            <NachweisSeite g={g} monat={route.monat} />
           )}
         </main>
         <Tabbar route={route} />
         <UpdateLeiste />
       </div>
     </StempelProvider>
-  );
-}
-
-function Platzhalter({ titel }: { titel: string }) {
-  return (
-    <>
-      <p className="kicker">{titel}</p>
-      <h1 className="ueberschrift">Folgt in einem der nächsten Schritte.</h1>
-      <p className="neben">Version {__APP_VERSION__}</p>
-    </>
   );
 }
 

@@ -13,6 +13,7 @@ import {
   STD,
   tageImMonat,
   wochentag,
+  wochentageText,
   zeitpunkt,
 } from './zeit';
 
@@ -54,6 +55,11 @@ describe('Kalender', () => {
     expect(plusTage('2026-03-29', 1)).toBe('2026-03-30');
     expect(plusTage('2026-10-25', 1)).toBe('2026-10-26');
     expect(tageImMonat('2026-02')).toHaveLength(28);
+  });
+  it('fasst Wochentage zusammen', () => {
+    expect(wochentageText([1, 2, 3, 4, 5])).toBe('Mo–Fr');
+    expect(wochentageText([1, 2, 4])).toBe('Mo, Di, Do');
+    expect(wochentageText([1, 2, 3, 5, 6, 7])).toBe('Mo–Mi, Fr–So');
   });
   it('schreibt den Kicker', () => {
     expect(kickerDatum('2026-12-01')).toBe('Dienstag · 1. Dezember');

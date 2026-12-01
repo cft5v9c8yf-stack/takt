@@ -1,0 +1,169 @@
+/* ------------------------------------------------------------ Stundennachweis
+   Ein Blatt Papier: immer dunkle Schrift auf Weiß, auch in der dunklen Darstellung. */
+
+.nachweis-drucken {
+  margin: 14px 0 6px;
+}
+
+.nachweis {
+  --nw-tinte: #1d2330;
+  --nw-grau: #5f6672;
+  --nw-linie: #c9c3b8;
+  margin: 18px calc(-1 * var(--rand)) 0;
+  padding: 22px 18px 26px;
+  background: #ffffff;
+  color: var(--nw-tinte);
+  font-family: var(--sans);
+  font-size: 11px;
+  line-height: 1.3;
+  overflow-x: auto;
+}
+.nw-kopf {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  border-bottom: 1.5px solid var(--nw-tinte);
+  padding-bottom: 8px;
+}
+.nw-kopf h1 {
+  font-family: var(--serif);
+  font-size: 20px;
+}
+.nw-kopf p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.nachweis dl {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.nachweis dl div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.nachweis dt {
+  color: var(--nw-grau);
+}
+.nachweis dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.nw-kopf dl {
+  min-width: 45%;
+}
+
+.nw-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.nw-tabelle th,
+.nw-tabelle td {
+  padding: 2.2px 4px;
+  text-align: right;
+  border-bottom: 0.5px solid var(--nw-linie);
+  white-space: nowrap;
+}
+.nw-tabelle .links {
+  text-align: left;
+}
+.nw-tabelle td.links + td.links {
+  white-space: normal;
+}
+.nw-tabelle th {
+  font-weight: 600;
+  color: var(--nw-grau);
+  border-bottom: 1px solid var(--nw-tinte);
+}
+.nw-tabelle tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--nw-tinte);
+  border-bottom: 0;
+  padding-top: 4px;
+}
+.nw-frei td {
+  color: var(--nw-grau);
+}
+
+.nw-zusammen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 12px;
+}
+.nw-hinweis {
+  margin: 12px 0 0;
+  color: var(--nw-grau);
+  font-size: 10px;
+}
+.nw-unterschriften {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin-top: 34px;
+}
+.nw-unterschriften span {
+  display: block;
+  border-bottom: 1px solid var(--nw-tinte);
+  height: 26px;
+}
+.nw-unterschriften p {
+  margin: 4px 0 0;
+  color: var(--nw-grau);
+  font-size: 10px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .tabbar,
+  .leiste,
+  .nicht-drucken {
+    display: none !important;
+  }
+  .seite {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+  .nachweis {
+    margin: 0;
+    padding: 0;
+    font-size: 9pt;
+    overflow: visible;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .nw-kopf h1 {
+    font-size: 16pt;
+  }
+  .nw-kopf p {
+    font-size: 11pt;
+  }
+  .nw-tabelle th,
+  .nw-tabelle td {
+    padding: 1mm 1.5mm;
+  }
+  .nw-hinweis,
+  .nw-unterschriften p {
+    font-size: 8pt;
+  }
+  .nw-unterschriften {
+    margin-top: 12mm;
+    break-inside: avoid;
+  }
+  body {
+    min-height: 0 !important;
+  }
+}

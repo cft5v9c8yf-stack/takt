@@ -18,6 +18,7 @@ import {
   plusMonate,
   plusTage,
   wochentagKurzNr,
+  wochentageText,
   wochentagNameNr,
 } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
@@ -148,7 +149,7 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
           {frueher.map((r) => (
             <li key={r.ab}>
               {r.ab === '2000-01-01' ? 'Anfangs' : `Ab ${kurzesDatum(r.ab)}`}: {dauerFeld(r.tagessollMin)} h an{' '}
-              {r.arbeitstage.map(wochentagKurzNr).join(', ')}
+              {wochentageText(r.arbeitstage)}
               {r.ab > heute ? ' (geplant)' : ''}
             </li>
           ))}

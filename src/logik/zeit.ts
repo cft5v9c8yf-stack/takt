@@ -177,3 +177,17 @@ export function monatTitel(monat: string): string {
   const [j, m] = monat.split('-').map(Number);
   return `${monatName(m!)} ${j}`;
 }
+
+/** Wochentage kurz: [1,2,3,4,5] → „Mo–Fr“, [1,2,4] → „Mo, Di, Do“. */
+export function wochentageText(nrs: number[]): string {
+  const s = [...new Set(nrs)].sort((a, b) => a - b);
+  const teile: string[] = [];
+  for (let i = 0; i < s.length; ) {
+    let j = i;
+    while (j + 1 < s.length && s[j + 1] === s[j]! + 1) j++;
+    if (j - i >= 2) teile.push(`${wochentagKurzNr(s[i]!)}–${wochentagKurzNr(s[j]!)}`);
+    else for (let k = i; k <= j; k++) teile.push(wochentagKurzNr(s[k]!));
+    i = j + 1;
+  }
+  return teile.join(', ');
+}
