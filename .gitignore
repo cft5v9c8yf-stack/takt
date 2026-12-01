@@ -4,3 +4,7 @@ dev-dist
 *.local
 .DS_Store
 coverage
+
+# Testbilder gehören nicht ins Repository
+/*.png
+/*.pdf

@@ -471,3 +471,10 @@ input[type='date'].eingabe {
   bottom: auto;
   top: calc(var(--safe-top) + 10px);
 }
+
+/* Hinweise auf Gesten nur dort, wo man wischen kann */
+@media (hover: hover) and (pointer: fine) {
+  .nur-touch {
+    display: none;
+  }
+}

@@ -75,7 +75,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         )}
       </div>
 
-      <p className="tag-art neben">{tagArt(tag)}</p>
+      <p className="tag-art neben">{tagArt(tag, heute, g.einst.kontoStart)}</p>
 
       <Kennwerte
         werte={[
@@ -141,11 +141,12 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         <h2 id="letzte-titel" className="abschnitt-titel">
           Letzte Tage
         </h2>
-        <p className="neben klein">Nach links wischen, um Urlaub, krank oder Gleitzeit einzutragen.</p>
+        <p className="neben klein nur-touch">Nach links wischen, um Urlaub, krank oder Gleitzeit einzutragen.</p>
         <ul className="tage-liste">
           {letzteTage.map((d) => (
             <TagZeile
               key={d}
+              art={(t) => tagArt(t, heute, g.einst.kontoStart)}
               t={uebersichtFuer(d, roh, kontext)}
               aktiv={d === datum}
               onWischen={() => setNachtragen({ datum: d, art: 'tagestyp' })}
@@ -167,8 +168,10 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
   );
 }
 
-function tagArt(t: TagesUebersicht): string {
+function tagArt(t: TagesUebersicht, heute: string, kontoStart: string): string {
   if (t.ohneEintrag) return 'Ohne Eintrag';
+  // Vor dem ersten Eintrag gab es das Stundenbuch noch nicht: dort steht nichts.
+  if (t.typ === 'arbeit' && !t.gestempelt && t.datum < kontoStart && t.datum < heute) return '';
   const teile: string[] = [];
   if (t.typ === 'feiertag' && t.feiertagName) teile.push(t.feiertagName);
   else if (t.typ !== 'arbeit') teile.push(TYP_TEXT[t.typ][0]!.toUpperCase() + TYP_TEXT[t.typ].slice(1));
@@ -178,7 +181,17 @@ function tagArt(t: TagesUebersicht): string {
 }
 
 /** Eine Zeile der letzten Tage. Tippen öffnet den Tag, nach links wischen setzt den Tagestyp. */
-function TagZeile({ t, aktiv, onWischen }: { t: TagesUebersicht; aktiv: boolean; onWischen: () => void }) {
+function TagZeile({
+  t,
+  aktiv,
+  art,
+  onWischen,
+}: {
+  t: TagesUebersicht;
+  aktiv: boolean;
+  art: (t: TagesUebersicht) => string;
+  onWischen: () => void;
+}) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const wischt = useRef(false);
@@ -223,7 +236,7 @@ function TagZeile({ t, aktiv, onWischen }: { t: TagesUebersicht; aktiv: boolean;
         <span className="tag-zeile-datum">
           <span className="zahl">{wochentagKurz(t.datum)}</span> <span className="zahl">{t.datum.slice(8, 10)}.{t.datum.slice(5, 7)}.</span>
         </span>
-        <span className="tag-zeile-art">{tagArt(t)}</span>
+        <span className="tag-zeile-art">{art(t)}</span>
         <span className="zahl tag-zeile-netto">{t.gestempelt ? formatDauer(t.nettoMs) : ''}</span>
         <span className={`zahl tag-zeile-saldo ${t.ohneEintrag || !t.zaehlt ? 'neben' : saldoKlasse(t.saldoMs)}`}>
           {t.zaehlt && t.saldoMs !== 0 ? formatSaldo(t.saldoMs) : ''}

@@ -19,7 +19,8 @@ export function Blatt({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    // Hat ein Feld im Blatt schon den Fokus (autoFocus, z. B. die Ticketnummer am PC), bleibt er dort.
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const taste = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && onSchliessen) {
         e.preventDefault();
