@@ -771,3 +771,12 @@ a.knopf {
   display: flex;
   margin: 6px auto 0;
 }
+
+.install-hinweis {
+  margin: 10px 0 16px;
+  border: 1.5px solid var(--sun);
+}
+.install-hinweis p {
+  margin: 0 0 8px;
+  font-size: 16px;
+}

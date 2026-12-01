@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { backupSichern } from '../../app/backup';
+import { InstallHinweis } from '../../app/InstallHinweis';
 import { useStempel } from '../../app/Stempel';
 import { speichereEinstellungen } from '../../daten/aktionen';
 import { backupFaellig } from '../../logik/einstellungen';
@@ -116,7 +117,14 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
           {tag.gestempelt ? 'Schönen Feierabend' : begruessung(jetzt)}
           {g.einst.name ? `, ${g.einst.name}` : ''}.
         </h1>
-        <VorStart tag={tag} p={prognose} />
+        {!tag.gestempelt && tag.typ === 'arbeit' && new Date(jetzt).getHours() >= 17 ? (
+          <p className="satz">
+            Heute ist noch nichts eingetragen. Hattest du frei, Urlaub oder warst du krank?{' '}
+            <a href={href({ seite: 'verlauf', datum: heute })}>Im Verlauf eintragen</a>
+          </p>
+        ) : (
+          <VorStart tag={tag} p={prognose} />
+        )}
         <div className="motiv">
           <HenochMotiv breite={260} />
         </div>
@@ -316,12 +324,15 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
 
 function Kopf({ heute }: { heute: string }) {
   return (
-    <div className="seite-kopf">
-      <p className="kicker">{kickerDatum(heute)}</p>
-      <a className="icon-knopf kopf-zahnrad" href={href({ seite: 'einstellungen' })} aria-label="Einstellungen">
-        <IconZahnrad />
-      </a>
-    </div>
+    <>
+      <div className="seite-kopf">
+        <p className="kicker">{kickerDatum(heute)}</p>
+        <a className="icon-knopf kopf-zahnrad" href={href({ seite: 'einstellungen' })} aria-label="Einstellungen">
+          <IconZahnrad />
+        </a>
+      </div>
+      <InstallHinweis />
+    </>
   );
 }
 
