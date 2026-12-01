@@ -111,7 +111,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         <Kopf heute={heute} />
         <BackupErinnerung g={g} heute={heute} />
         <h1 className="ueberschrift begruessung">
-          {begruessung(jetzt)}
+          {tag.gestempelt ? 'Schönen Feierabend' : begruessung(jetzt)}
           {g.einst.name ? `, ${g.einst.name}` : ''}.
         </h1>
         <VorStart tag={tag} p={prognose} />
@@ -131,7 +131,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             className="knopf knopf-haupt"
             onClick={() => ausfuehren({ art: 'beginnen', ort }, (t) => `Arbeit begonnen um ${formatUhrzeit(t)}`)}
           >
-            Arbeit beginnen
+            {tag.gestempelt ? 'Arbeit fortsetzen' : 'Arbeit beginnen'}
           </button>
           <button type="button" className="textknopf" onClick={neuesTicket}>
             + Mit einem Ticket beginnen
@@ -374,6 +374,23 @@ function freiText(tag: TagesUebersicht): string {
 
 /** Vor Arbeitsbeginn: wann Feierabend ist, wenn du jetzt anfängst, und woraus sich das ergibt. */
 function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
+  // Nach dem Feierabend: eine ruhige Bilanz des Tages statt einer Aufforderung weiterzumachen.
+  if (tag.gestempelt) {
+    const diff = tag.nettoMs - tag.sollMs;
+    const bilanz =
+      tag.sollMs === 0
+        ? 'Das sind alles Überstunden.'
+        : Math.abs(diff) < 60_000
+          ? 'Das ist genau dein Soll.'
+          : diff > 0
+            ? `Das sind ${dauerText(diff)} mehr als dein Soll.`
+            : `Bis zum Soll fehlen ${dauerText(-diff)}.`;
+    return (
+      <p className="satz">
+        Heute hast du {dauerText(tag.nettoMs)} gearbeitet. {bilanz}
+      </p>
+    );
+  }
   if (p.art === 'kein-soll') return <p className="satz">{freiText(tag)}</p>;
   if (p.art === 'erreicht')
     return (
@@ -392,6 +409,14 @@ function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
       <p className="satz-unter neben">{teile.join(' und ')}</p>
     </>
   );
+}
+
+/** Für Sätze: „15 Minuten“, „7:45 Stunden“, „8 Stunden“. */
+function dauerText(ms: number): string {
+  const min = Math.floor(ms / 60000);
+  if (min < 60) return minutenText(min * 60000);
+  if (min % 60 === 0) return min === 60 ? '1 Stunde' : `${min / 60} Stunden`;
+  return `${formatDauer(min * 60000)} Stunden`;
 }
 
 /** „8 Stunden“, „1 Stunde“, „3:10 h“ */

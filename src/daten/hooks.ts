@@ -84,8 +84,11 @@ export function useTicketLage(): TicketLage | undefined {
     for (const s of sitzungen) sitzungenJeTicket.set(s.ticketId, [...(sitzungenJeTicket.get(s.ticketId) ?? []), s]);
     const letzteAktivitaet = (t: Ticket) =>
       (sitzungenJeTicket.get(t.id) ?? []).reduce((m, s) => (s.start > m ? s.start : m), t.erstelltAm);
+    // Nur Tickets, an denen in den letzten 14 Tagen gearbeitet wurde; ältere setzt du über die Nummer fort.
+    const grenze = new Date(Date.now() - 14 * 24 * 3_600_000).toISOString();
     const ruhende = aktive
       .filter((t) => t.status === 'ruht' || (t.status === 'offen' && t !== laufendesTicket && t !== pausiertesTicket))
+      .filter((t) => letzteAktivitaet(t) >= grenze)
       .sort((a, b) => letzteAktivitaet(b).localeCompare(letzteAktivitaet(a)));
     let letzteKategorieId: string | undefined;
     if (letzteSitzung) letzteKategorieId = (await db.tickets.get(letzteSitzung.ticketId))?.kategorieId;
