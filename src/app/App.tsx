@@ -58,7 +58,7 @@ function useDarstellung(d: Darstellung | undefined) {
     else if (d === 'dunkel') root.setAttribute('data-theme', 'dark');
     else root.removeAttribute('data-theme');
     try {
-      localStorage.setItem('takt:darstellung', d);
+      localStorage.setItem('stundenbuch:darstellung', d);
     } catch {
       // Ohne localStorage gilt die Einstellung erst nach dem Laden der Daten.
     }

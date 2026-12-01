@@ -1,7 +1,7 @@
 import type { Abschnitt, Aenderung, Einstellungen, Kategorie, Sitzung, Tag, Ticket } from './typen';
 
-/** Kennung der Sicherungsdateien. Nie umbenennen, sonst liest Takt alte Sicherungen nicht mehr. */
-export const BACKUP_FORMAT = 'takt';
+/** Kennung der Sicherungsdateien. Nie umbenennen, sonst liest die App alte Sicherungen nicht mehr. */
+export const BACKUP_FORMAT = 'stundenbuch';
 export const BACKUP_VERSION = 1;
 
 export interface Daten {
@@ -31,7 +31,7 @@ export function erstelleBackup(daten: Daten, jetzt: number, appVersion: string):
 export function backupDateiname(jetzt: number): string {
   const d = new Date(jetzt);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `takt-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  return `stundenbuch-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
 }
 
 export interface Vorschau {
@@ -62,9 +62,9 @@ const pruefer: Record<(typeof TABELLEN)[number], (x: Record<string, unknown>) =>
 
 /** Prüft eine eingelesene Datei, bevor sie die Daten ersetzen darf. */
 export function pruefeBackup(json: unknown): { ok: true; backup: Backup; vorschau: Vorschau } | { ok: false; fehler: string } {
-  if (!istObjekt(json) || json.format !== BACKUP_FORMAT) return { ok: false, fehler: 'Das ist keine Sicherung von Takt.' };
+  if (!istObjekt(json) || json.format !== BACKUP_FORMAT) return { ok: false, fehler: 'Das ist keine Sicherung aus dem Stundenbuch.' };
   if (typeof json.version !== 'number' || json.version > BACKUP_VERSION)
-    return { ok: false, fehler: 'Diese Sicherung stammt aus einer neueren Version von Takt. Lade die App neu.' };
+    return { ok: false, fehler: 'Diese Sicherung stammt aus einer neueren Version des Stundenbuchs. Lade die App neu.' };
   const daten = json.daten;
   if (!istObjekt(daten)) return { ok: false, fehler: 'Die Sicherung enthält keine Daten.' };
   for (const t of TABELLEN) {

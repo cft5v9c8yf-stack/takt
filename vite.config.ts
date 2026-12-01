@@ -5,9 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import pkg from './package.json' with { type: 'json' };
 
-// Veröffentlicht unter https://cft5v9c8yf-stack.github.io/takt/ – daher der Pfad /takt/.
+// Veröffentlicht unter https://cft5v9c8yf-stack.github.io/stundenbuch/ – daher der Pfad /stundenbuch/.
 // Nicht ändern, ohne an die Daten zu denken: IndexedDB hängt an der Adresse.
-const base = process.env.BASE_PATH ?? '/takt/';
+const base = process.env.BASE_PATH ?? '/stundenbuch/';
 
 export default defineConfig({
   base,
@@ -23,8 +23,8 @@ export default defineConfig({
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
       manifest: {
         id: base,
-        name: 'Takt',
-        short_name: 'Takt',
+        name: 'Stundenbuch',
+        short_name: 'Stundenbuch',
         description: 'Zeiterfassung für den Arbeitstag',
         lang: 'de',
         start_url: base,

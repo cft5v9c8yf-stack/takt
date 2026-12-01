@@ -79,9 +79,16 @@ export function EinstellungenSeite({ g }: { g: Grunddaten }) {
 
       <Daten e={e} heute={heute} />
 
-      <p className="neben klein einst-fuss">
-        Version {__APP_VERSION__}. Alle Daten liegen nur auf diesem Gerät. Es gibt kein Konto, keine Cloud und kein Tracking.
-      </p>
+      <section className="einst-abschnitt ueber">
+        <h2 className="abschnitt-titel">Über das Stundenbuch</h2>
+        <blockquote className="leitvers">
+          <p>„Alles, was ihr tut, das tut von Herzen als dem HERRN und nicht den Menschen“</p>
+          <cite>Kolosser 3,23</cite>
+        </blockquote>
+        <p className="neben klein">
+          Version {__APP_VERSION__}. Alle Daten liegen nur auf diesem Gerät. Es gibt kein Konto, keine Cloud und kein Tracking.
+        </p>
+      </section>
     </>
   );
 }

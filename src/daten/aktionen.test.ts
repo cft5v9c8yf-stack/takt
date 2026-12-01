@@ -1,16 +1,16 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { TaktDB } from './db';
+import { StundenbuchDB } from './db';
 import { alleDaten, ersetzeAlleDaten, feierabendNachtragen, initialisiere, korrigiere, rueckgaengig, stempeln } from './aktionen';
 import { erstelleBackup, pruefeBackup } from '../logik/backup';
 import { iso, um } from '../logik/testhilfe';
 
 const D = '2026-12-01';
-let db: TaktDB;
+let db: StundenbuchDB;
 let n = 0;
 
 beforeEach(async () => {
-  db = new TaktDB(`test-${++n}`);
+  db = new StundenbuchDB(`test-${++n}`);
   await initialisiere(um(D, '07:00'), db);
 });
 
@@ -79,7 +79,7 @@ describe('Datenbank', () => {
     const vorher = await alleDaten(db);
     const datei = JSON.stringify(erstelleBackup(vorher, um(D, '13:00'), '0.1.0'));
 
-    const anderes = new TaktDB(`test-import-${n}`);
+    const anderes = new StundenbuchDB(`test-import-${n}`);
     await initialisiere(um('2027-01-01', '07:00'), anderes);
     await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um('2027-01-04', '07:00'), anderes);
     const geprueft = pruefeBackup(JSON.parse(datei));

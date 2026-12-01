@@ -1,4 +1,4 @@
-import { db as standardDb, neueId, type TaktDB } from './db';
+import { db as standardDb, neueId, type StundenbuchDB } from './db';
 import type { Daten } from '../logik/backup';
 import { TABELLEN } from '../logik/backup';
 import { standardEinstellungen, standardKategorien } from '../logik/standard';
@@ -9,7 +9,7 @@ import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, 
 // ------------------------------------------------------------------ Start
 
 /** Beim ersten Start: Einstellungen und zwei Kategorien anlegen. */
-export async function initialisiere(jetzt = Date.now(), db: TaktDB = standardDb): Promise<void> {
+export async function initialisiere(jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<void> {
   await db.transaction('rw', db.einstellungen, db.kategorien, async () => {
     if (await db.einstellungen.get('standard')) return;
     await db.einstellungen.put(standardEinstellungen(datumVon(jetzt)));
@@ -29,7 +29,7 @@ export async function fordereDauerhaftenSpeicher(): Promise<void> {
 // ------------------------------------------------------------------ Lage
 
 /** Die Lage aus der Datenbank: offener Abschnitt, offene Sitzung, beteiligte Tickets. */
-export async function ladeLage(jetzt: number, db: TaktDB = standardDb): Promise<Lage> {
+export async function ladeLage(jetzt: number, db: StundenbuchDB = standardDb): Promise<Lage> {
   const letzterAbschnitt = await db.abschnitte.orderBy('start').last();
   const letzteSitzung = await db.sitzungen.orderBy('start').last();
   const offenerAbschnitt = letzterAbschnitt?.ende === null ? letzterAbschnitt : undefined;
@@ -42,7 +42,7 @@ export async function ladeLage(jetzt: number, db: TaktDB = standardDb): Promise<
 
 // ------------------------------------------------------------------ Schreiben
 
-function tabelle(db: TaktDB, name: Tabelle) {
+function tabelle(db: StundenbuchDB, name: Tabelle) {
   return db[name] as unknown as import('dexie').Table<{ id?: string; datum?: string }, string>;
 }
 
@@ -50,7 +50,7 @@ const schluessel = (op: Op) =>
   op.typ === 'delete' ? op.schluessel : op.tabelle === 'tage' ? (op.wert as Tag).datum : (op.wert as { id: string }).id;
 
 /** Wendet Schreibbefehle an und gibt die Befehle zurück, die sie wieder aufheben. */
-async function anwenden(ops: Op[], db: TaktDB): Promise<Op[]> {
+async function anwenden(ops: Op[], db: StundenbuchDB): Promise<Op[]> {
   const umkehr: Op[] = [];
   for (const op of ops) {
     const t = tabelle(db, op.tabelle);
@@ -67,13 +67,13 @@ async function anwenden(ops: Op[], db: TaktDB): Promise<Op[]> {
   return umkehr;
 }
 
-const STEMPEL_TABELLEN = (db: TaktDB) => [db.tage, db.abschnitte, db.tickets, db.sitzungen];
+const STEMPEL_TABELLEN = (db: StundenbuchDB) => [db.tage, db.abschnitte, db.tickets, db.sitzungen];
 
 /**
  * Führt eine Stempel-Aktion aus. Normales Stempeln schreibt kein Änderungsprotokoll.
  * Gibt zurück, womit sich die Aktion rückgängig machen lässt.
  */
-export async function stempeln(aktion: Aktion, jetzt = Date.now(), db: TaktDB = standardDb): Promise<Op[]> {
+export async function stempeln(aktion: Aktion, jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<Op[]> {
   return db.transaction('rw', STEMPEL_TABELLEN(db), async () => {
     const lage = await ladeLage(jetzt, db);
     let a = aktion;
@@ -86,7 +86,7 @@ export async function stempeln(aktion: Aktion, jetzt = Date.now(), db: TaktDB = 
 }
 
 /** „Rückgängig“ direkt nach dem Stempeln: stellt den Stand vorher wieder her. */
-export async function rueckgaengig(umkehr: Op[], db: TaktDB = standardDb): Promise<void> {
+export async function rueckgaengig(umkehr: Op[], db: StundenbuchDB = standardDb): Promise<void> {
   await db.transaction('rw', STEMPEL_TABELLEN(db), () => anwenden(umkehr, db));
 }
 
@@ -136,7 +136,7 @@ export function protokollEintraege(k: Korrektur, zeitpunkt: string, id: () => st
  * Speichert Korrekturen aus der Oberfläche (Bearbeiten, Löschen, Nachtragen) in einem Zug
  * und schreibt jede ins Änderungsprotokoll.
  */
-export async function korrigiere(korrekturen: Korrektur[], jetzt = Date.now(), db: TaktDB = standardDb): Promise<void> {
+export async function korrigiere(korrekturen: Korrektur[], jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<void> {
   const zeitpunkt = new Date(jetzt).toISOString();
   await db.transaction('rw', [...STEMPEL_TABELLEN(db), db.aenderungen], async () => {
     for (const k of korrekturen) {
@@ -154,7 +154,7 @@ export async function korrigiere(korrekturen: Korrektur[], jetzt = Date.now(), d
  * Vergessen auszustempeln: schließt den offenen Abschnitt eines früheren Tages.
  * Das ist eine Korrektur und steht deshalb im Protokoll.
  */
-export async function feierabendNachtragen(ende: number, jetzt = Date.now(), db: TaktDB = standardDb): Promise<void> {
+export async function feierabendNachtragen(ende: number, jetzt = Date.now(), db: StundenbuchDB = standardDb): Promise<void> {
   await db.transaction('rw', [...STEMPEL_TABELLEN(db), db.aenderungen], async () => {
     const lage = await ladeLage(jetzt, db);
     const ops = planeFeierabendNachtrag(lage, ende);
@@ -178,7 +178,7 @@ export async function feierabendNachtragen(ende: number, jetzt = Date.now(), db:
 
 export async function speichereEinstellungen(
   aenderung: Partial<Einstellungen>,
-  db: TaktDB = standardDb,
+  db: StundenbuchDB = standardDb,
 ): Promise<void> {
   await db.transaction('rw', db.einstellungen, async () => {
     const alt = await db.einstellungen.get('standard');
@@ -189,7 +189,7 @@ export async function speichereEinstellungen(
 
 // ------------------------------------------------------------------ Backup
 
-export async function alleDaten(db: TaktDB = standardDb): Promise<Daten> {
+export async function alleDaten(db: StundenbuchDB = standardDb): Promise<Daten> {
   return db.transaction('r', TABELLEN.map((t) => db[t]), async () => ({
     tage: await db.tage.toArray(),
     abschnitte: await db.abschnitte.toArray(),
@@ -202,7 +202,7 @@ export async function alleDaten(db: TaktDB = standardDb): Promise<Daten> {
 }
 
 /** Ersetzt alle Daten durch die einer Sicherung, in einem Zug: ganz oder gar nicht. */
-export async function ersetzeAlleDaten(daten: Daten, db: TaktDB = standardDb): Promise<void> {
+export async function ersetzeAlleDaten(daten: Daten, db: StundenbuchDB = standardDb): Promise<void> {
   await db.transaction('rw', TABELLEN.map((t) => db[t]), async () => {
     for (const t of TABELLEN) {
       const tab = db[t] as unknown as import('dexie').Table<unknown, string>;

@@ -14,7 +14,7 @@ export function UpdateLeiste() {
   if (!neu) return null;
   return (
     <div className="leiste leiste-oben" role="status">
-      <span>Eine neue Version von Takt ist da.</span>
+      <span>Eine neue Version des Stundenbuchs ist da.</span>
       <button type="button" className="textknopf" onClick={() => updateServiceWorker(true)}>
         Neu laden
       </button>

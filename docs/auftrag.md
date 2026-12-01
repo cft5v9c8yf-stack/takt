@@ -1,6 +1,6 @@
 # Auftrag: Zeiterfassungs-App „Takt“ (PWA) – erste Version
 
-*Auftrag von Andreas, 01.12.2026, wortgetreu. Spätere Entscheidungen stehen in `CLAUDE.md`.*
+*Auftrag von Andreas, 01.12.2026, wortgetreu. Spätere Entscheidungen stehen in `CLAUDE.md`. Die App heißt seit dem 01.12.2026 „Stundenbuch“; „Takt“ war der Arbeitstitel.*
 
 Du baust für mich, Andreas, eine minimalistische Zeiterfassungs-App für meine Arbeit als Support Agent bei der Diamant Software. Lies diesen Auftrag ganz, bevor du anfängst. Zeig mir dann zuerst deinen Umsetzungsplan (Dateistruktur, Schritte) und warte auf mein Okay. Danach setzt du Schritt für Schritt um und machst nach jedem Schritt einen Commit mit einer deutschen Commit-Nachricht.
 

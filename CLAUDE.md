@@ -1,10 +1,10 @@
-# CLAUDE.md – Regeln für „Takt“
+# CLAUDE.md – Regeln für das „Stundenbuch“
 
-Takt ist Andreas' Zeiterfassung als Support Agent bei der Diamant Software. Die App ist sein einziger Arbeitszeitnachweis. Der vollständige Auftrag steht in `docs/auftrag.md`; dieses Dokument hält fest, was darüber hinaus entschieden ist. Takt ist eine eigene App: Die Regeln von Henoch (Repository `tagzeiten`) gelten hier nicht, nur sein Design.
+Das Stundenbuch (Arbeitstitel „Takt“) ist Andreas' Zeiterfassung als Support Agent bei der Diamant Software. Die App ist sein einziger Arbeitszeitnachweis. Der vollständige Auftrag steht in `docs/auftrag.md`; dieses Dokument hält fest, was darüber hinaus entschieden ist. Das Stundenbuch ist eine eigene App: Die Regeln von Henoch (Repository `tagzeiten`) gelten hier nicht, nur sein Design.
 
 ## Grundsätze
 
-- **Daten dürfen nie verloren gehen.** Den Namen der Datenbank (`'takt'` in `src/daten/db.ts`) und das Backup-Format (`'takt'` in `src/logik/backup.ts`) nie umbenennen. Schemaänderungen nur als neue Dexie-Version mit Migration.
+- **Daten dürfen nie verloren gehen.** Den Namen der Datenbank (`'stundenbuch'` in `src/daten/db.ts`) und das Backup-Format (`'stundenbuch'` in `src/logik/backup.ts`) nie umbenennen. Schemaänderungen nur als neue Dexie-Version mit Migration.
 - **Jede Korrektur ist nachvollziehbar.** Jede Bearbeitung, jedes Löschen und jedes Nachtragen über die Oberfläche schreibt einen Eintrag in `aenderungen` (alter und neuer Wert). Normales Stempeln und „Rückgängig“ direkt nach dem Stempeln schreiben keinen.
 - **Nie gespeicherte Summen.** Netto, Saldo, Konto und Statistiken werden immer aus den Rohdaten berechnet.
 - **Rechenlogik nur in `src/logik/`** als reine Funktionen mit Tests. Die Oberfläche rechnet nicht selbst.
@@ -41,6 +41,7 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 ## Stand (01.12.2026)
 
 - **Phase 1 ist umgesetzt** (Version 0.6.0): Jetzt, Tickets, vergessener Feierabend, Verlauf mit Korrekturen und Nachtragen, Auswertung Woche, Einstellungen, Backup, Änderungsprotokoll, Stundennachweis. Offline geprüft.
-- **Offen: Name und Logo.** „Takt“ ist ein Arbeitstitel, das Symbol ein Platzhalter. Vorschläge an Andreas: Meine Zeit (Ps 31,16), Zwölf Stunden (Joh 11,9), Weinberg (Mt 20,1–2), Werk der Hände (Ps 90,17); von „Tagwerk“ abgeraten (2 Mo 5,13). Vor echter Nutzung festlegen: Der Name bestimmt Repository und Adresse, an der die Daten hängen. Beim Umbenennen anpassen: Repository, `base` in `vite.config.ts`, Manifest, `index.html`, Texte, README, Symbole (`npm run icons`).
+- **Name: „Stundenbuch“** (Andreas, 01.12.2026). Doppelsinn: das alte Gebetbuch der Tageszeiten und wörtlich das Buch der Stunden. Im Text mit Artikel („das Stundenbuch“, „des Stundenbuchs“). Leitvers innen unter „Über das Stundenbuch“: Kol 3,23 (Luther 1912, wortgetreu); nicht auf dem Stundennachweis. Repository und Adresse heißen `stundenbuch`, Datenbank und Backup-Format ebenso (umbenannt, bevor echte Daten existierten).
+- **Offen: das Zeichen.** Das Symbol ist noch der Platzhalter (Henoch-Zeichen auf dunklem Grund); Entwürfe für das Stundenbuch liegen bei Andreas. Symbole erzeugt `npm run icons` aus `scripts/icons.cjs`.
 - **Offen: Veröffentlichung.** Das Repository ist privat angelegt; Andreas stellt es öffentlich und wählt unter Settings → Pages „GitHub Actions“. Bis dahin schlägt nur der Schritt „deploy“ der Action fehl, Tests und Build laufen.
 - **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau (u. a. `erinnerungen` schon in den Einstellungen).

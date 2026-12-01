@@ -746,3 +746,24 @@ a.knopf {
 .zeitpaar {
   align-items: end;
 }
+
+.ueber {
+  text-align: center;
+}
+.leitvers {
+  margin: 14px 0 16px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.45;
+}
+.leitvers p {
+  margin: 0;
+}
+.leitvers cite {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 14px;
+  color: var(--muted);
+}

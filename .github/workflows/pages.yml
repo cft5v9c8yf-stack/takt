@@ -1,4 +1,4 @@
-# Baut Takt und veröffentlicht es auf GitHub Pages: https://cft5v9c8yf-stack.github.io/takt/
+# Baut das Stundenbuch und veröffentlicht es auf GitHub Pages: https://cft5v9c8yf-stack.github.io/stundenbuch/
 # Einmalig einzurichten: Repository öffentlich stellen, dann Settings → Pages → Source: „GitHub Actions“.
 # Veröffentlicht wird nur, wenn alle Tests grün sind und der Build (mit Typprüfung) gelingt.
 name: Pages
@@ -30,7 +30,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          BASE_PATH: /takt/
+          BASE_PATH: /stundenbuch/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

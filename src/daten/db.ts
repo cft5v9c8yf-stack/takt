@@ -3,10 +3,10 @@ import type { Abschnitt, Aenderung, Einstellungen, Kategorie, Sitzung, Tag, Tick
 
 /**
  * Die Datenbank auf dem Gerät (IndexedDB über Dexie).
- * Den Namen 'takt' nie ändern: Sonst findet die App die Einträge nicht mehr.
+ * Den Namen 'stundenbuch' nie ändern: Sonst findet die App die Einträge nicht mehr.
  * Schemaänderungen nur als neue Version mit Migration (this.version(2)…upgrade(…)).
  */
-export class TaktDB extends Dexie {
+export class StundenbuchDB extends Dexie {
   tage!: Table<Tag, string>;
   abschnitte!: Table<Abschnitt, string>;
   tickets!: Table<Ticket, string>;
@@ -15,7 +15,7 @@ export class TaktDB extends Dexie {
   aenderungen!: Table<Aenderung, string>;
   einstellungen!: Table<Einstellungen, string>;
 
-  constructor(name = 'takt') {
+  constructor(name = 'stundenbuch') {
     super(name);
     this.version(1).stores({
       tage: 'datum, typ',
@@ -29,6 +29,6 @@ export class TaktDB extends Dexie {
   }
 }
 
-export const db = new TaktDB();
+export const db = new StundenbuchDB();
 
 export const neueId = () => crypto.randomUUID();

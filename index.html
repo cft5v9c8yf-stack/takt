@@ -9,15 +9,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Takt" />
+    <meta name="apple-mobile-web-app-title" content="Stundenbuch" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="icons/favicon-64.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <title>Takt</title>
+    <title>Stundenbuch</title>
     <script>
       // Gewählte Darstellung vor dem ersten Bild setzen, damit nichts aufblitzt.
       try {
-        var t = localStorage.getItem('takt:darstellung');
+        var t = localStorage.getItem('stundenbuch:darstellung');
         if (t === 'hell') document.documentElement.setAttribute('data-theme', 'light');
         if (t === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
       } catch (e) {}

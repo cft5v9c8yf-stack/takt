@@ -1,8 +1,8 @@
-# Takt
+# Stundenbuch
 
-Takt ist eine schlanke Zeiterfassung für den Arbeitstag als Support Agent. Die App ist mein Arbeitszeitnachweis: Sie erfasst Arbeitszeit, Pausen und die Zeit an Tickets, rechnet Soll, Saldo und Überstundenkonto und druckt einen monatlichen Stundennachweis zum Unterschreiben. Sie läuft vollständig offline auf dem iPhone (als Web-App auf dem Home-Bildschirm) und im Browser am PC. Es gibt kein Konto, keine Cloud und kein Tracking; gespeichert werden nur Zeiten und Ticketnummern, keine Kundendaten.
+Das Stundenbuch ist eine schlanke Zeiterfassung für den Arbeitstag als Support Agent. Die App ist mein Arbeitszeitnachweis: Sie erfasst Arbeitszeit, Pausen und die Zeit an Tickets, rechnet Soll, Saldo und Überstundenkonto und druckt einen monatlichen Stundennachweis zum Unterschreiben. Sie läuft vollständig offline auf dem iPhone (als Web-App auf dem Home-Bildschirm) und im Browser am PC. Es gibt kein Konto, keine Cloud und kein Tracking; gespeichert werden nur Zeiten und Ticketnummern, keine Kundendaten.
 
-**Veröffentlicht:** https://cft5v9c8yf-stack.github.io/takt/
+**Veröffentlicht:** https://cft5v9c8yf-stack.github.io/stundenbuch/
 
 ## Bedienung in fünf Sätzen
 
@@ -14,7 +14,7 @@ Takt ist eine schlanke Zeiterfassung für den Arbeitstag als Support Agent. Die 
 
 ## Backup
 
-Alle Daten liegen nur auf dem Gerät, in der Datenbank des Browsers. iPhone und PC haben jeweils ihre eigenen Daten. Sichere deshalb regelmäßig unter **Einstellungen → Daten → Backup exportieren** eine JSON-Datei (z. B. in iCloud Drive oder OneDrive); Takt erinnert freitags daran. Ein Import ersetzt nach Vorschau und Bestätigung alle Daten auf dem Gerät.
+Alle Daten liegen nur auf dem Gerät, in der Datenbank des Browsers. iPhone und PC haben jeweils ihre eigenen Daten. Sichere deshalb regelmäßig unter **Einstellungen → Daten → Backup sichern** eine JSON-Datei (z. B. in iCloud Drive oder OneDrive); das Stundenbuch erinnert freitags daran. Ein Import ersetzt nach Vorschau und Bestätigung alle Daten auf dem Gerät.
 
 Die Daten hängen an der Adresse der App. Zieht die App einmal um, gehen die Daten über Backup und Import mit.
 
