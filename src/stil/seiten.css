@@ -641,3 +641,108 @@
   margin: 10px 0 0;
   font-size: 15px;
 }
+
+/* ------------------------------------------------------------ Einstellungen */
+
+.einst-abschnitt {
+  margin-top: 26px;
+}
+.einst-abschnitt .karte {
+  margin-top: 8px;
+}
+.einst-abschnitt p {
+  margin: 0;
+}
+.feld-titel {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 6px !important;
+}
+.eingabe.kurz {
+  max-width: 9em;
+}
+.karte .eingabe,
+.karte .umschalter button[aria-pressed='true'] {
+  background: var(--paper);
+}
+.karte .umschalter {
+  background: var(--rule);
+}
+.ort-zeile {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.regel-liste {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.kategorie-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.kategorie-liste li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 2px;
+}
+.neu-zeile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.knopf-klein {
+  min-height: var(--ziel);
+  width: auto;
+  padding: 0 16px;
+  font-size: 16px;
+}
+.trenner {
+  height: 1px;
+  background: var(--rule);
+  margin: 6px 0;
+}
+.nachweis-wahl {
+  display: grid;
+  gap: 10px;
+}
+a.knopf {
+  text-decoration: none;
+}
+.einst-fuss {
+  margin-top: 26px !important;
+  text-align: center;
+}
+
+.protokoll {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+.protokoll ul {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+}
+.protokoll strong {
+  font-weight: 600;
+}
+
+.backup-karte {
+  margin-bottom: 18px;
+}
+.backup-karte p {
+  margin: 0 0 10px;
+}
+.zeitpaar {
+  align-items: end;
+}

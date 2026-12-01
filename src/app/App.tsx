@@ -5,6 +5,8 @@ import type { Darstellung } from '../logik/typen';
 import { JetztSeite } from '../screens/jetzt/JetztSeite';
 import { VerlaufSeite } from '../screens/verlauf/VerlaufSeite';
 import { AuswertungSeite } from '../screens/auswertung/AuswertungSeite';
+import { EinstellungenSeite } from '../screens/einstellungen/EinstellungenSeite';
+import { ProtokollSeite } from '../screens/einstellungen/ProtokollSeite';
 import { useRoute } from './route';
 import { StempelProvider } from './Stempel';
 import { Tabbar } from './Tabbar';
@@ -31,6 +33,10 @@ export function App() {
             <VerlaufSeite g={g} datum={route.datum} />
           ) : route.seite === 'auswertung' ? (
             <AuswertungSeite g={g} />
+          ) : route.seite === 'einstellungen' ? (
+            <EinstellungenSeite g={g} />
+          ) : route.seite === 'protokoll' ? (
+            <ProtokollSeite g={g} />
           ) : (
             <Platzhalter titel={route.seite} />
           )}

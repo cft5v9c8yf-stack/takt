@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { backupSichern } from '../../app/backup';
 import { useStempel } from '../../app/Stempel';
+import { speichereEinstellungen } from '../../daten/aktionen';
+import { backupFaellig } from '../../logik/einstellungen';
 import { leseZwischenablage } from '../../app/zwischenablage';
 import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
@@ -106,6 +109,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
     return (
       <>
         <Kopf heute={heute} />
+        <BackupErinnerung g={g} heute={heute} />
         <h1 className="ueberschrift begruessung">
           {begruessung(jetzt)}
           {g.einst.name ? `, ${g.einst.name}` : ''}.
@@ -157,6 +161,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   return (
     <>
       <Kopf heute={heute} />
+      <BackupErinnerung g={g} heute={heute} />
       <p className={`zustand zustand-${zustand}`}>
         <span className="zustand-punkt" aria-hidden="true" />
         {ZUSTAND_TEXT[zustand]}
@@ -315,6 +320,40 @@ function Kopf({ heute }: { heute: string }) {
         <IconZahnrad />
       </a>
     </div>
+  );
+}
+
+/** Freitags einmal in der Woche: dezente Erinnerung ans Backup. */
+function BackupErinnerung({ g, heute }: { g: Grunddaten; heute: string }) {
+  const { melden } = useStempel();
+  if (!backupFaellig(g.einst, heute)) return null;
+  return (
+    <section className="karte backup-karte" aria-label="Erinnerung an das Backup">
+      <p>Deine Daten liegen nur auf diesem Gerät. Sichere sie einmal in der Woche als Backup.</p>
+      <div className="knopf-reihe">
+        <button
+          type="button"
+          className="knopf knopf-klein"
+          onClick={() => speichereEinstellungen({ backupErinnertAm: heute }).catch(console.error)}
+        >
+          Später
+        </button>
+        <button
+          type="button"
+          className="knopf knopf-haupt knopf-klein"
+          onClick={async () => {
+            try {
+              if (await backupSichern()) melden('Backup gesichert.');
+            } catch (e) {
+              console.error(e);
+              melden('Das Backup ließ sich nicht sichern.');
+            }
+          }}
+        >
+          Backup sichern
+        </button>
+      </div>
+    </section>
   );
 }
 
