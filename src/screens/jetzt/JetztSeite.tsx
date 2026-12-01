@@ -7,7 +7,7 @@ import { backupFaellig } from '../../logik/einstellungen';
 import { leseZwischenablage } from '../../app/zwischenablage';
 import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
-import { useTicketLage, useUhr, zeitVon, type Grunddaten } from '../../daten/hooks';
+import { useTicketLage, useUhr, zeitVon, type Grunddaten, type TicketLage } from '../../daten/hooks';
 import { woche } from '../../logik/konto';
 import { hinweise, minutenText } from '../../logik/pause';
 import { sollPrognose, type Prognose } from '../../logik/prognose';
@@ -147,6 +147,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             + Mit einem Ticket beginnen
           </button>
         </div>
+        <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} titel="Weitermachen mit" />
         <p className="wochenzeile neben">
           Diese Woche: <span className="zahl">{formatDauer(w.summe.nettoMs)}</span> von{' '}
           <span className="zahl">{formatDauer(w.summe.sollMs)}</span> h · Saldo{' '}
@@ -281,32 +282,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         />
       </section>
 
-      {tickets.ruhende.length > 0 && zustand !== 'pause' && (
-        <section className="ruhend" aria-labelledby="ruhend-titel">
-          <h2 id="ruhend-titel" className="abschnitt-titel">
-            Ruhend
-          </h2>
-          <div className="chips">
-            {tickets.ruhende.slice(0, 12).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="chip"
-                onClick={() =>
-                  ausfuehren(
-                    { art: 'ticketStarten', nummer: t.nummer, bestehend: t, ort },
-                    ticketStartText(t.nummer),
-                  )
-                }
-                aria-label={`Ticket ${t.nummer} fortsetzen, bisher ${formatDauer(zeitVon(tickets, t.id, jetzt))}`}
-              >
-                <span className="zahl">{t.nummer}</span>
-                <span className="neben zahl">{formatDauer(zeitVon(tickets, t.id, jetzt))}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {zustand !== 'pause' && <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} />}
 
       <div className="feierabend-zeile">
         <button
@@ -319,6 +295,31 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       </div>
       {blaetter}
     </>
+  );
+}
+
+/** Ruhende Tickets als Chips; ein Tipp setzt das Ticket fort und stempelt bei Bedarf ein. */
+function RuhendeTickets({ lage, jetzt, ort, titel = 'Ruhend' }: { lage: TicketLage; jetzt: number; ort: Ort; titel?: string }) {
+  const { ausfuehren } = useStempel();
+  if (lage.ruhende.length === 0) return null;
+  return (
+    <section className="ruhend" aria-label={titel}>
+      <h2 className="abschnitt-titel">{titel}</h2>
+      <div className="chips">
+        {lage.ruhende.slice(0, 12).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className="chip"
+            onClick={() => ausfuehren({ art: 'ticketStarten', nummer: t.nummer, bestehend: t, ort }, () => `Ticket ${t.nummer} geht weiter`)}
+            aria-label={`Ticket ${t.nummer} fortsetzen, bisher ${formatDauer(zeitVon(lage, t.id, jetzt))}`}
+          >
+            <span className="zahl">{t.nummer}</span>
+            <span className="neben zahl">{formatDauer(zeitVon(lage, t.id, jetzt))}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
