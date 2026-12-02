@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { backupSichern } from '../../app/backup';
 import { href } from '../../app/route';
 import { useStempel } from '../../app/Stempel';
-import { ersetzeAlleDaten, speichereEinstellungen } from '../../daten/aktionen';
+import { ersetzeAlleDaten, initialisiere, speichereEinstellungen } from '../../daten/aktionen';
 import { db, neueId } from '../../daten/db';
 import type { Grunddaten } from '../../daten/hooks';
 import { pruefeBackup, type Backup, type Vorschau } from '../../logik/backup';
@@ -496,6 +496,8 @@ function Daten({ e, heute }: { e: Einstellungen; heute: string }) {
               onClick={async () => {
                 try {
                   await ersetzeAlleDaten(import_.backup.daten);
+                  // Ältere Sicherungen kennen noch keine interne Leistung: gleich ergänzen.
+                  await initialisiere();
                   setImport(null);
                   melden('Backup eingespielt. Alle Daten stammen jetzt aus der Sicherung.');
                 } catch (x) {

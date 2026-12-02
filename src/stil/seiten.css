@@ -1275,3 +1275,31 @@ a.knopf {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.typisch {
+  margin: 10px 0 0;
+  max-width: 320px;
+}
+.typisch-spur {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+}
+.typisch-spur > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sun);
+}
+.typisch-spur > i {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.typisch p {
+  margin: 6px 0 0;
+}

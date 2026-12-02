@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { backupSichern } from '../../app/backup';
 import { InstallHinweis } from '../../app/InstallHinweis';
 import { useStempel } from '../../app/Stempel';
@@ -8,7 +8,7 @@ import { versFuer } from '../../inhalt/verse';
 import { leseZwischenablage } from '../../app/zwischenablage';
 import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
-import { useTicketLage, useUhr, zeitVon, type Grunddaten, type TicketLage } from '../../daten/hooks';
+import { useTicketLage, useTypisch, useUhr, zeitVon, type Grunddaten, type TicketLage } from '../../daten/hooks';
 import { woche } from '../../logik/konto';
 import { hinweise, minutenText } from '../../logik/pause';
 import { sollPrognose, type Prognose } from '../../logik/prognose';
@@ -45,6 +45,15 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
   const [nochAmArbeiten, setNochAmArbeiten] = useState(false);
 
+  const typisch = useTypisch(tickets?.laufendesTicket);
+  // Tastenkürzel am PC: Leertaste Pause/Weiter, T Ticket, I interne Leistung, F fertig (Esc schließt Blätter).
+  const tasten = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => tasten.current(e);
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, []);
+
   if (!tickets) return null;
 
   // Vergessen auszustempeln: zuerst klären, dann geht es normal weiter.
@@ -71,6 +80,32 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const name = (t: Ticket) => taetigkeitName(t, g.kategorien);
 
   const zustand = ermittleZustand(offenerAbschnitt, tickets.offeneSitzung);
+  tasten.current = (e: KeyboardEvent) => {
+    const ziel = e.target as HTMLElement | null;
+    if (e.metaKey || e.ctrlKey || e.altKey || blatt !== null) return;
+    if (document.querySelector('[role=dialog]')) return;
+    if (ziel?.closest('input, textarea, select, [contenteditable]')) return;
+    const t = tickets.laufendesTicket;
+    if (e.key === ' ') {
+      if (zustand === 'arbeit' || zustand === 'ticket') {
+        e.preventDefault();
+        void ausfuehren({ art: 'pause' }, (x) => `Pause seit ${formatUhrzeit(x)}`);
+      } else if (zustand === 'pause') {
+        e.preventDefault();
+        void ausfuehren({ art: 'weiter' }, (x) => `Weiter um ${formatUhrzeit(x)}`);
+      }
+    } else if ((e.key === 't' || e.key === 'T') && zustand !== 'pause') {
+      e.preventDefault();
+      setBlatt('ticket');
+    } else if ((e.key === 'i' || e.key === 'I') && zustand !== 'pause') {
+      e.preventDefault();
+      setBlatt('intern');
+    } else if ((e.key === 'f' || e.key === 'F') && zustand === 'ticket' && t) {
+      e.preventDefault();
+      if (istIntern(t)) void ausfuehren({ art: 'ticketFertig', ergebnis: null }, () => `${name(t)} beendet`);
+      else setBlatt('fertig');
+    }
+  };
   // Wer über Mitternacht weiterarbeitet, sieht weiter den angefangenen Arbeitstag.
   const arbeitstag = offenerAbschnitt && offenerAbschnitt.datum < heute ? offenerAbschnitt.datum : heute;
   const tag = uebersichtFuer(arbeitstag, roh, kontext);
@@ -213,6 +248,9 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       <p className="grosse-zeit zahl" aria-live="off">
         {formatDauer(grosseZeit)}
       </p>
+      {zustand === 'ticket' && laufendes && typisch && (
+        <Typisch zeitMs={zeitVon(tickets, laufendes.id, jetzt)} medianMs={typisch.medianMs} kategorie={kategorie(laufendes.kategorieId) ?? ''} />
+      )}
       <p className="grosse-zeit-unter neben">
         {zustand === 'ticket'
           ? laufendes && istIntern(laufendes)
@@ -382,6 +420,24 @@ function RuhendeTickets({
         ))}
       </div>
     </section>
+  );
+}
+
+/** „Typisch“-Linie: Markierung beim Median der Kategorie; wird es länger, ist der Balken voll. */
+function Typisch({ zeitMs, medianMs, kategorie }: { zeitMs: number; medianMs: number; kategorie: string }) {
+  const laenger = zeitMs > medianMs;
+  const skala = medianMs / 0.75;
+  return (
+    <div className="typisch" aria-label={`Typisch für ${kategorie}: ${formatDauer(medianMs)}`}>
+      <div className="typisch-spur" aria-hidden="true">
+        <span style={{ width: `${laenger ? 100 : Math.min(100, (zeitMs / skala) * 100)}%` }} />
+        <i style={{ left: '75%' }} />
+      </div>
+      <p className="neben klein">
+        Typisch für {kategorie}: {minutenText(medianMs)}
+        {laenger ? ' · heute länger' : ''}
+      </p>
+    </div>
   );
 }
 

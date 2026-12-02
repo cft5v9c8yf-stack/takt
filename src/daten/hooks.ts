@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie';
 import { useEffect, useState, type DependencyList } from 'react';
 import { db } from './db';
 import type { Abschnitt, Einstellungen, Kategorie, Sitzung, Tag, Ticket } from '../logik/typen';
-import { ticketZeit } from '../logik/tickets';
+import { median, ticketZeit } from '../logik/tickets';
 
 /**
  * Beobachtet eine Abfrage. Ändert sich die Datenbank (auch in einem anderen Tab),
@@ -115,4 +115,25 @@ export function useTicketLage(): TicketLage | undefined {
 /** Gesamtzeit eines Tickets aus der Ticketlage. */
 export function zeitVon(lage: TicketLage, ticketId: string, jetzt: number): number {
   return ticketZeit(lage.sitzungenJeTicket.get(ticketId) ?? [], jetzt);
+}
+
+/**
+ * „Typisch“ für die Kategorie eines Tickets: Median der Zeit der letzten 50
+ * abgeschlossenen Tickets dieser Kategorie; erst ab fünf Tickets.
+ */
+export function useTypisch(ticket: Ticket | undefined): { medianMs: number; anzahl: number } | null | undefined {
+  const kategorieId = ticket && ticket.art !== 'intern' ? ticket.kategorieId : undefined;
+  return useLive(async () => {
+    if (!kategorieId) return null;
+    const fertig = (await db.tickets.where('status').equals('abgeschlossen').toArray())
+      .filter((t) => t.kategorieId === kategorieId && t.art !== 'intern')
+      .sort((a, b) => b.erstelltAm.localeCompare(a.erstelltAm))
+      .slice(0, 50);
+    if (fertig.length < 5) return null;
+    const sitzungen = await db.sitzungen.where('ticketId').anyOf(fertig.map((t) => t.id)).toArray();
+    const jeTicket = new Map<string, number>();
+    for (const s of sitzungen) jeTicket.set(s.ticketId, (jeTicket.get(s.ticketId) ?? 0) + ticketZeit([s], Date.now()));
+    const m = median([...jeTicket.values()]);
+    return m === null ? null : { medianMs: m, anzahl: fertig.length };
+  }, [kategorieId]);
 }
