@@ -4,6 +4,7 @@ import { InstallHinweis } from '../../app/InstallHinweis';
 import { useStempel } from '../../app/Stempel';
 import { speichereEinstellungen } from '../../daten/aktionen';
 import { backupFaellig } from '../../logik/einstellungen';
+import { versFuer } from '../../inhalt/verse';
 import { leseZwischenablage } from '../../app/zwischenablage';
 import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
@@ -125,6 +126,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         ) : (
           <VorStart tag={tag} p={prognose} />
         )}
+        <Tagesvers datum={heute} />
         <div className="motiv">
           <HenochMotiv breite={260} />
         </div>
@@ -323,6 +325,17 @@ function RuhendeTickets({ lage, jetzt, ort, titel = 'Ruhend' }: { lage: TicketLa
   );
 }
 
+/** Der Bibelvers des Tages, wortgetreu nach Luther 1912. */
+function Tagesvers({ datum }: { datum: string }) {
+  const v = versFuer(datum);
+  return (
+    <blockquote className="tagesvers">
+      <p>„{v.text}“</p>
+      <cite>{v.stelle}</cite>
+    </blockquote>
+  );
+}
+
 function Kopf({ heute }: { heute: string }) {
   return (
     <>
@@ -406,6 +419,8 @@ function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
     );
   }
   if (p.art === 'kein-soll') return <p className="satz">{freiText(tag)}</p>;
+  // Vor Arbeitsbeginn steht statt der Prognose der Vers des Tages (Andreas, 02.12.2026).
+  if (p.art === 'offen' && tag.nettoMs === 0) return null;
   if (p.art === 'erreicht')
     return (
       <p className="satz">

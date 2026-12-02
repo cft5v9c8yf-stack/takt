@@ -27,7 +27,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Lutherbibel 1912 (gemeinfrei), um die Bibelverse Wort für Wort zu prüfen.
+      - name: Lutherbibel 1912 holen
+        run: |
+          mkdir -p ../lut1912
+          cd ../lut1912
+          npm pack xmlbible-lut1912
+          tar xzf xmlbible-lut1912-*.tgz
+          chmod -R u+rwX package
       - run: npm test
+        env:
+          LUT1912_DIR: ../lut1912/package/text
       # Der Pfad folgt dem Namen des Repositorys (…github.io/<name>/), damit eine Umbenennung nichts bricht.
       - run: npm run build
         env:
