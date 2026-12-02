@@ -26,6 +26,7 @@ import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
 import { BearbeitenBlatt } from './BearbeitenBlatt';
 import { NachtragenBlatt, type NachtragArt } from './NachtragenBlatt';
 import { Zeitleiste } from './Zeitleiste';
+import { OrtUmschalter } from '../../ui/OrtUmschalter';
 
 export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: string }) {
   const jetzt = useUhr();
@@ -91,7 +92,14 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         )}
       </div>
 
-      <p className="tag-art neben">{tagArt(tag, heute, g.einst.kontoStart)}</p>
+      {tag.gestempelt ? (
+        <div className="tag-art">
+          {tag.typ !== 'arbeit' && <span className="neben">{tagArt({ ...tag, gestempelt: false }, heute, g.einst.kontoStart)}</span>}
+          <OrtUmschalter datum={datum} tag={roh.tage.get(datum)} ort={tag.ort} />
+        </div>
+      ) : (
+        <p className="tag-art neben">{tagArt(tag, heute, g.einst.kontoStart)}</p>
+      )}
 
       <Kennwerte
         werte={[

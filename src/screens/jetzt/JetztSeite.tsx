@@ -28,6 +28,7 @@ import {
 import { HenochMotiv } from '../../ui/HenochMotiv';
 import { IconZahnrad } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
+import { OrtUmschalter } from '../../ui/OrtUmschalter';
 import { NeuesTicketBlatt } from './NeuesTicketBlatt';
 import { TicketFertigBlatt } from './TicketFertigBlatt';
 import { VergessenBlatt } from './VergessenBlatt';
@@ -294,9 +295,12 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       </div>
 
       <section className="karte arbeitstag" aria-labelledby="arbeitstag-titel">
-        <h2 id="arbeitstag-titel" className="abschnitt-titel">
-          Arbeitstag
-        </h2>
+        <div className="karte-kopf">
+          <h2 id="arbeitstag-titel" className="abschnitt-titel">
+            Arbeitstag
+          </h2>
+          <OrtUmschalter datum={arbeitstag} tag={roh.tage.get(arbeitstag)} ort={tag.ort} />
+        </div>
         <p className="arbeitstag-netto">
           <span className="zahl gross">{formatDauer(tag.nettoMs)}</span>
           {tag.sollMs > 0 && (

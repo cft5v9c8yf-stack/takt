@@ -973,3 +973,30 @@ a.knopf {
 .ablauf-intern .ablauf-punkt {
   background: var(--intern);
 }
+
+/* Kleiner Umschalter, z. B. für den Arbeitsort eines Tages */
+.umschalter.klein {
+  display: inline-grid;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+}
+.umschalter.klein button {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+.tag-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.karte-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
