@@ -39,7 +39,8 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const tickets = useTicketLage();
   const { ausfuehren } = useStempel();
   const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig'>(null);
-  const [ortWahl, setOrtWahl] = useState<Ort | null>(null);
+  // Die Wahl gilt nur für den Tag, an dem sie getroffen wurde (die App kann über Nacht offen bleiben).
+  const [ortWahlTag, setOrtWahlTag] = useState<{ datum: string; ort: Ort } | null>(null);
   const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
   const [nochAmArbeiten, setNochAmArbeiten] = useState(false);
 
@@ -80,6 +81,8 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
     zustand === 'feierabend' ? aufMinute(jetzt) : jetzt,
   );
   const w = woche(heute, roh, kontext);
+  const ortWahl = ortWahlTag?.datum === heute ? ortWahlTag.ort : null;
+  const setOrtWahl = (o: Ort) => setOrtWahlTag({ datum: heute, ort: o });
   const ort: Ort = ortWahl ?? roh.tage.get(heute)?.ort ?? g.einst.ortJeWochentag[wochentag(heute)] ?? 'homeoffice';
   const kategorie = (id?: string) => g.kategorien.find((k) => k.id === id)?.name;
 

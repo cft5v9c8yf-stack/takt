@@ -34,6 +34,7 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 
 - In Phase 1 wird direkt auf `main` gearbeitet; jeder Push wird über `.github/workflows/pages.yml` getestet und veröffentlicht.
 - **Vor jedem Push:** `npx vitest run` und `npm run build` (prüft auch die Typen). Schlägt etwas fehl, wird nicht gepusht.
+- **Monatstest** (`scripts/e2e/monatstest.cjs`): spielt den November 2026 in der App durch (Tickets, interne Leistung, Pausen, Urlaub, krank, Gleitzeit, vergessener Feierabend, Korrekturen) und vergleicht Verlauf, Auswertung, Konto und Nachweis mit eigener Rechnung. Nach größeren Änderungen laufen lassen (`npm run build && npx vite preview --port 4173`, dann `node scripts/e2e/monatstest.cjs`).
 - Commit-Nachrichten auf Deutsch. Jede sichtbare Änderung hebt die Version in `package.json` und `package-lock.json`.
 - Code: Fachbegriffe deutsch wie im Datenmodell (`abschnitte`, `sitzungen`, `tagessollMin`), Kommentare deutsch.
 - Keine schweren UI-Bibliotheken. Icons als Inline-SVG (Strich 1,6).

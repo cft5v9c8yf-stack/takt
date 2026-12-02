@@ -57,7 +57,9 @@ export function NachtragenBlatt({
 
   const speichern = async () => {
     setFehler(null);
-    if (!datum || datum > heute) return setFehler('Wähle einen Tag bis heute.');
+    if (!datum) return setFehler('Wähle einen Tag.');
+    // Arbeitszeit und Pausen nur bis heute; Urlaub, krank usw. auch im Voraus.
+    if (art !== 'tagestyp' && datum > heute) return setFehler('Arbeitszeit trägst du nur bis heute ein.');
     const jetzt = Date.now();
     const korrekturen: Korrektur[] = [];
     let meldung: string;
@@ -142,7 +144,7 @@ export function NachtragenBlatt({
               className="eingabe"
               type="date"
               value={datum}
-              max={heute}
+              max={art === 'tagestyp' ? undefined : heute}
               onChange={(e) => {
                 setDatum(e.target.value);
                 if (bis < e.target.value) setBis(e.target.value);
