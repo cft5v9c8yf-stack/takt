@@ -428,20 +428,49 @@
 }
 
 .letzte-tage {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 .letzte-tage .klein {
-  margin: 4px 0 8px;
+  margin: 4px 0 12px;
 }
-.tage-liste {
+.woche-gruppe {
+  margin-bottom: 18px;
+}
+.woche-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px 6px;
+}
+.woche-titel {
+  font-family: var(--serif);
+  font-size: 17px;
+}
+.woche-summe {
+  font-size: 15px;
+  color: var(--muted);
+}
+.tage-karte {
   list-style: none;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 0;
+  background: var(--sheet);
+  border-radius: var(--radius-karte);
+  overflow: hidden;
 }
 .tag-zeile-huelle {
   position: relative;
   overflow: hidden;
-  border-bottom: 1px solid var(--rule);
+}
+.tag-zeile-huelle + .tag-zeile-huelle::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--rule);
+  z-index: 2;
 }
 .tag-zeile-aktion {
   position: absolute;
@@ -450,39 +479,146 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sheet);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 14px;
   font-weight: 600;
 }
 .tag-zeile {
   position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: 5.6em 1fr auto 4.2em;
+  grid-template-columns: 3.4em 1fr auto 16px;
   align-items: center;
-  gap: 8px;
-  min-height: var(--ziel);
-  padding: 6px 4px;
-  background: var(--paper);
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px 8px 16px;
+  background: var(--sheet);
   color: var(--ink);
-  font-size: 15px;
+  text-decoration: none;
   transition: transform 0.15s ease-out;
 }
+.tag-zeile > svg {
+  color: var(--muted);
+}
 .tag-zeile.aktiv {
-  background: var(--sheet);
+  background: color-mix(in srgb, var(--sheet) 55%, var(--rule));
 }
-.tag-zeile.frei {
+.tag-zeile.leer .tz-tag {
   color: var(--muted);
 }
-.tag-zeile-art {
+.tz-datum {
+  display: grid;
+  line-height: 1.15;
+}
+.tz-wt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted);
+}
+.tz-datum.heute .tz-wt {
+  color: var(--gold);
+}
+.tz-tag {
+  font-size: 16px;
+}
+.tz-mitte {
+  display: grid;
+  gap: 6px;
   min-width: 0;
+}
+.tz-art {
+  font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tag-zeile-saldo {
-  text-align: right;
+.tz-marke {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tz-marke-leer {
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  font-weight: 400;
+}
+.tz-balken {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.tz-balken > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.tz-balken > span.buero {
+  background: var(--sun);
+}
+.tz-rechts {
+  display: grid;
+  justify-items: end;
+  line-height: 1.2;
+}
+.tz-netto {
+  font-size: 17px;
+}
+.tz-saldo {
+  font-size: 13px;
+}
+.weitere-tage {
+  display: flex;
+  margin: 0 auto;
+}
+
+/* Ablauf als Karte mit durchgehender Zeitlinie */
+.ablauf-liste {
+  background: var(--sheet);
+  border-radius: var(--radius-karte);
+  padding: 6px 0;
+  font-size: 16px;
+}
+.ablauf-liste li {
+  position: relative;
+}
+.ablauf-liste li::before {
+  content: '';
+  position: absolute;
+  left: calc(16px + 3.2em + 14px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--rule);
+}
+.ablauf-liste li:first-child::before {
+  top: 50%;
+}
+.ablauf-liste li:last-child::before {
+  bottom: 50%;
+}
+.ablauf-liste li:only-child::before {
+  display: none;
+}
+.ablauf-liste .ablauf-zeile {
+  border-bottom: 0;
+  padding: 10px 16px;
+  position: relative;
+}
+.ablauf-liste .ablauf-punkt {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--sheet);
 }
 
 .zeitpaar {

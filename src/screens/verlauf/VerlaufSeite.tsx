@@ -3,7 +3,7 @@ import { useRechnung } from '../../app/rechnung';
 import { geheZu, href } from '../../app/route';
 import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten } from '../../daten/hooks';
-import { uebersichtFuer } from '../../logik/konto';
+import { summe, uebersichtFuer } from '../../logik/konto';
 import { sollPrognose } from '../../logik/prognose';
 import { TYP_TEXT, type TagesUebersicht } from '../../logik/tag';
 import { ORT_TEXT, type Sitzung, type Ticket } from '../../logik/typen';
@@ -12,7 +12,9 @@ import {
   formatDauer,
   formatSaldo,
   formatUhrzeit,
+  kalenderwoche,
   kickerDatum,
+  montagDerWoche,
   plusTage,
   tageZwischen,
   wochentagKurz,
@@ -53,6 +55,20 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
     () => tageZwischen(plusTage(heute, -(anzahlTage - 1)), heute).reverse(),
     [heute, anzahlTage],
   );
+  const aeltesterEintrag = useMemo(() => {
+    const daten = [...g.tage.map((t) => t.datum), ...(g.abschnitte[0] ? [g.abschnitte[0].datum] : [])].sort();
+    return daten[0] ?? null;
+  }, [g.tage, g.abschnitte]);
+  const wochen = useMemo(() => {
+    const gruppen: { montag: string; tage: string[] }[] = [];
+    for (const d of letzteTage) {
+      const m = montagDerWoche(d);
+      const letzte = gruppen[gruppen.length - 1];
+      if (letzte && letzte.montag === m) letzte.tage.push(d);
+      else gruppen.push({ montag: m, tage: [d] });
+    }
+    return gruppen;
+  }, [letzteTage]);
 
   const ueberschrift = datum === heute ? 'Heute' : datum === plusTage(heute, -1) ? 'Gestern' : wochentagName(datum);
 
@@ -139,23 +155,54 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
 
       <section className="letzte-tage" aria-labelledby="letzte-titel">
         <h2 id="letzte-titel" className="abschnitt-titel">
-          Letzte Tage
+          Letzte Wochen
         </h2>
         <p className="neben klein nur-touch">Nach links wischen, um Urlaub, krank oder Gleitzeit einzutragen.</p>
-        <ul className="tage-liste">
-          {letzteTage.map((d) => (
-            <TagZeile
-              key={d}
-              art={(t) => tagArt(t, heute, g.einst.kontoStart)}
-              t={uebersichtFuer(d, roh, kontext)}
-              aktiv={d === datum}
-              onWischen={() => setNachtragen({ datum: d, art: 'tagestyp' })}
-            />
-          ))}
-        </ul>
-        <button type="button" className="textknopf" onClick={() => setAnzahlTage(anzahlTage + 28)}>
-          Weitere Tage zeigen
-        </button>
+        {wochen.map((w) => {
+          const tage = w.tage.map((d) => uebersichtFuer(d, roh, kontext));
+          // Wie bei Clockodo: freie Tage ohne Eintrag erscheinen nicht, ebenso leere Tage vor dem Kontostart.
+          const sichtbar = tage.filter(
+            (t) => !(t.typ === 'frei' && !t.gestempelt) && !(t.typ === 'arbeit' && !t.gestempelt && t.datum < g.einst.kontoStart && t.datum < heute),
+          );
+          if (sichtbar.length === 0) return null;
+          const s = summe(tage);
+          const zaehlt = tage.some((t) => t.zaehlt);
+          return (
+            <div key={w.montag} className="woche-gruppe">
+              <div className="woche-kopf">
+                <span className="woche-titel">
+                  {w.montag === montagDerWoche(heute) ? 'Diese Woche' : `KW ${kalenderwoche(w.montag)}`}
+                </span>
+                <span className="woche-summe zahl">
+                  {formatDauer(s.nettoMs)} h
+                  {zaehlt && (
+                    <span className={saldoKlasse(s.saldoMs)}>
+                      {' · '}
+                      {formatSaldo(s.saldoMs)}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <ul className="tage-karte">
+                {sichtbar.map((t) => (
+                  <TagZeile
+                    key={t.datum}
+                    t={t}
+                    heute={heute}
+                    art={tagArt(t, heute, g.einst.kontoStart)}
+                    aktiv={t.datum === datum}
+                    onWischen={() => setNachtragen({ datum: t.datum, art: 'tagestyp' })}
+                  />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+        {aeltesterEintrag !== null && aeltesterEintrag < letzteTage[letzteTage.length - 1]! && (
+          <button type="button" className="textknopf weitere-tage" onClick={() => setAnzahlTage(anzahlTage + 28)}>
+            Ältere Wochen zeigen
+          </button>
+        )}
       </section>
 
       {bearbeiten && (
@@ -183,19 +230,24 @@ function tagArt(t: TagesUebersicht, heute: string, kontoStart: string): string {
 /** Eine Zeile der letzten Tage. Tippen öffnet den Tag, nach links wischen setzt den Tagestyp. */
 function TagZeile({
   t,
+  heute,
   aktiv,
   art,
   onWischen,
 }: {
   t: TagesUebersicht;
+  heute: string;
   aktiv: boolean;
-  art: (t: TagesUebersicht) => string;
+  art: string;
   onWischen: () => void;
 }) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const wischt = useRef(false);
-  const frei = (t.typ === 'frei' || t.typ === 'feiertag') && !t.gestempelt;
+  const abwesend = !t.gestempelt && (t.typ === 'urlaub' || t.typ === 'krank' || t.typ === 'feiertag' || t.typ === 'gleitzeit');
+  const leer = !t.gestempelt && !abwesend;
+  // Balken: Netto im Verhältnis zum Soll, Büro in sun, Homeoffice in accent.
+  const anteil = t.gestempelt ? Math.min(1, t.nettoMs / Math.max(t.sollMs, t.nettoMs, 1)) : 0;
 
   return (
     <li className="tag-zeile-huelle">
@@ -204,16 +256,13 @@ function TagZeile({
       </span>
       <a
         href={href({ seite: 'verlauf', datum: t.datum })}
-        className={`tag-zeile${aktiv ? ' aktiv' : ''}${frei ? ' frei' : ''}`}
+        className={`tag-zeile${aktiv ? ' aktiv' : ''}${leer ? ' leer' : ''}`}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
+        aria-current={aktiv ? 'date' : undefined}
         onClick={(e) => {
-          if (wischt.current) {
-            e.preventDefault();
-            wischt.current = false;
-          } else {
-            e.preventDefault();
-            geheZu({ seite: 'verlauf', datum: t.datum });
-          }
+          e.preventDefault();
+          if (wischt.current) wischt.current = false;
+          else geheZu({ seite: 'verlauf', datum: t.datum });
         }}
         onTouchStart={(e) => {
           const p = e.touches[0]!;
@@ -233,14 +282,33 @@ function TagZeile({
           start.current = null;
         }}
       >
-        <span className="tag-zeile-datum">
-          <span className="zahl">{wochentagKurz(t.datum)}</span> <span className="zahl">{t.datum.slice(8, 10)}.{t.datum.slice(5, 7)}.</span>
+        <span className={`tz-datum${t.datum === heute ? ' heute' : ''}`}>
+          <span className="tz-wt">{wochentagKurz(t.datum)}</span>
+          <span className="tz-tag zahl">
+            {t.datum.slice(8, 10)}.{t.datum.slice(5, 7)}.
+          </span>
         </span>
-        <span className="tag-zeile-art">{art(t)}</span>
-        <span className="zahl tag-zeile-netto">{t.gestempelt ? formatDauer(t.nettoMs) : ''}</span>
-        <span className={`zahl tag-zeile-saldo ${t.ohneEintrag || !t.zaehlt ? 'neben' : saldoKlasse(t.saldoMs)}`}>
-          {t.zaehlt && t.saldoMs !== 0 ? formatSaldo(t.saldoMs) : ''}
+        <span className="tz-mitte">
+          {abwesend ? (
+            <span className="tz-marke">{art}</span>
+          ) : t.ohneEintrag ? (
+            <span className="tz-marke tz-marke-leer">{art}</span>
+          ) : (
+            <span className="tz-art">{art || '\u00a0'}</span>
+          )}
+          {t.gestempelt && (
+            <span className="tz-balken" aria-hidden="true">
+              <span className={t.ort === 'buero' ? 'buero' : ''} style={{ width: `${anteil * 100}%` }} />
+            </span>
+          )}
         </span>
+        <span className="tz-rechts">
+          <span className="tz-netto zahl">{t.gestempelt ? formatDauer(t.nettoMs) : ''}</span>
+          {t.zaehlt && (t.gestempelt || t.ohneEintrag || t.sollMs > 0) && Math.floor(t.saldoMs / 60000) !== 0 && (
+            <span className={`tz-saldo zahl ${t.ohneEintrag ? 'neben' : saldoKlasse(t.saldoMs)}`}>{formatSaldo(t.saldoMs)}</span>
+          )}
+        </span>
+        <IconPfeilRechts groesse={16} />
       </a>
     </li>
   );
