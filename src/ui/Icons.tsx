@@ -22,6 +22,58 @@ function Icon({ groesse = 24, children }: { groesse?: number; children: ReactNod
 
 type P = { groesse?: number };
 
+/** Symbole der Leiste unten wie in Henoch und Streiter: Strich 1,7, ein goldener Akzent. */
+function Reiter({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="34"
+      height="34"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Das Zeichen der App: Sonne über dem Horizont, ihr Licht in Ringen, der Weg zu ihr (Reiter „Jetzt“). */
+export const ReiterJetzt = () => (
+  <Reiter>
+    <path d="M4 10a8 8 0 0 1 16 0M7 10a5 5 0 0 1 10 0" strokeWidth="1" opacity="0.45" />
+    <path d="M9 10a3 3 0 0 1 6 0Z" fill="var(--icon-gold)" stroke="none" />
+    <path d="M12 10.4c-.6 4.4-2.6 8.2-7.2 11.1h14.1c-1.5-4.9-6-7.3-6.9-11.1Z" fill="currentColor" opacity="0.14" stroke="none" />
+    <path d="M1.5 10h21" />
+    <path d="M12 10.4c-.6 4.4-2.6 8.2-7.2 11.1M12 10.4c.9 3.8 5.4 6.2 6.9 11.1" />
+  </Reiter>
+);
+
+/** Die Tage untereinander an einer Zeitlinie, der neueste in Gold (Reiter „Verlauf“). */
+export const ReiterVerlauf = () => (
+  <Reiter>
+    <path d="M6 8.5v3M6 14.5v3" strokeWidth="1" opacity="0.45" />
+    <circle cx="6" cy="6" r="2.2" fill="var(--icon-gold)" stroke="none" />
+    <circle cx="6" cy="13" r="1.6" />
+    <circle cx="6" cy="19.5" r="1.6" />
+    <path d="M10.5 6h9M10.5 13h9M10.5 19.5h6" />
+  </Reiter>
+);
+
+/** Säulen über der Grundlinie, eine in Gold (Reiter „Auswertung“). */
+export const ReiterAuswertung = () => (
+  <Reiter>
+    <path d="M3 20.5h18" />
+    <rect x="5" y="12" width="3.2" height="8.5" rx="1" />
+    <rect x="10.4" y="5" width="3.2" height="15.5" rx="1" fill="var(--icon-gold)" stroke="none" />
+    <rect x="15.8" y="9" width="3.2" height="11.5" rx="1" />
+  </Reiter>
+);
+
 /** Halbe Sonne über dem Horizont (Reiter „Jetzt“). */
 export const IconSonne = (p: P) => (
   <Icon {...p}>

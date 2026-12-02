@@ -4,7 +4,7 @@
    Der Test src/stil/kontrast.test.ts prüft alle Textpaare in hell und dunkel. */
 :root {
   --paper: #f6f4ef;
-  --sheet: #ebe7df;
+  --sheet: #ffffff;
   --ink: #1d2330;
   --muted: #5f6672;
   --rule: #ddd8ce;
@@ -12,6 +12,18 @@
   --gold: #7f6200;
   --sun: #c49c00;
   --accent: #2e4057;
+  /* Wie in Henoch und Streiter: Textlinks in Gold, Gold im Symbol der Leiste. */
+  --link: #7a5d00;
+  --icon-gold: #a78100;
+  /* Das Glas der Leiste unten (aus Henoch). */
+  --glass-top: rgba(255, 255, 255, 0.38);
+  --glass-bottom: rgba(255, 255, 255, 0.14);
+  --glass-shine: rgba(255, 255, 255, 0.7);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-shadow: rgba(40, 30, 10, 0.18);
+  --lens-top: rgba(255, 255, 255, 0.62);
+  --lens-bottom: rgba(255, 255, 255, 0.22);
+  --lens-edge: #ffffff;
   /* Interne Leistung: ruhiges Graugrün, nur für Flächen und Punkte. */
   --intern: #6f8a66;
 
@@ -30,7 +42,7 @@
   --ziel: 44px;
   --rand: 20px;
   --breite: 560px;
-  --tabbar: 64px;
+  --tabbar: 84px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -50,7 +62,17 @@
     --rubric: #e07a6e;
     --gold: #e0b93a;
     --sun: #d9ae00;
-    --accent: #8fb3d9;
+    --accent: #d8d0c0;
+    --link: #e0b93a;
+    --icon-gold: #d9ae00;
+    --glass-top: rgba(60, 64, 74, 0.55);
+    --glass-bottom: rgba(27, 36, 50, 0.4);
+    --glass-shine: rgba(255, 255, 255, 0.18);
+    --glass-edge: rgba(255, 255, 255, 0.25);
+    --glass-shadow: rgba(0, 0, 0, 0.5);
+    --lens-top: rgba(255, 255, 255, 0.18);
+    --lens-bottom: rgba(255, 255, 255, 0.06);
+    --lens-edge: rgba(255, 255, 255, 0.3);
     --intern: #9bb894;
     --gold-zart: color-mix(in srgb, var(--sun) 14%, var(--paper));
     --rubric-zart: color-mix(in srgb, var(--rubric) 14%, var(--paper));
@@ -67,7 +89,17 @@
   --rubric: #e07a6e;
   --gold: #e0b93a;
   --sun: #d9ae00;
-  --accent: #8fb3d9;
+  --accent: #d8d0c0;
+  --link: #e0b93a;
+  --icon-gold: #d9ae00;
+  --glass-top: rgba(60, 64, 74, 0.55);
+  --glass-bottom: rgba(27, 36, 50, 0.4);
+  --glass-shine: rgba(255, 255, 255, 0.18);
+  --glass-edge: rgba(255, 255, 255, 0.25);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+  --lens-top: rgba(255, 255, 255, 0.18);
+  --lens-bottom: rgba(255, 255, 255, 0.06);
+  --lens-edge: rgba(255, 255, 255, 0.3);
   --intern: #9bb894;
   --gold-zart: color-mix(in srgb, var(--sun) 14%, var(--paper));
   --rubric-zart: color-mix(in srgb, var(--rubric) 14%, var(--paper));

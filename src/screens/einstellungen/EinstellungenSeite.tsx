@@ -25,6 +25,7 @@ import {
 } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { IconZurueck } from '../../ui/Icons';
+import { DatumFeld } from '../../ui/Felder';
 
 const speichere = (teil: Partial<Einstellungen>) => speichereEinstellungen(teil).catch((e) => console.error(e));
 
@@ -146,7 +147,7 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
         <>
           <label className="feld">
             <span>Ab wann gilt das?</span>
-            <input className="eingabe" type="date" value={ab} onChange={(x) => setAb(x.target.value)} />
+            <DatumFeld className="eingabe" value={ab} onChange={setAb} />
           </label>
           <p className="neben klein">Tage davor rechnen weiter mit der bisherigen Arbeitszeit. So ändern sich alte Salden nicht.</p>
           {fehler && <p className="fehler">{fehler}</p>}
@@ -262,12 +263,7 @@ function Konto({ e }: { e: Einstellungen }) {
     <Abschnitt titel="Überstundenkonto">
       <label className="feld">
         <span>Das Konto beginnt am</span>
-        <input
-          className="eingabe"
-          type="date"
-          value={e.kontoStart}
-          onChange={(x) => x.target.value && speichere({ kontoStart: x.target.value })}
-        />
+        <DatumFeld className="eingabe" value={e.kontoStart} onChange={(d) => d && speichere({ kontoStart: d })} />
       </label>
       <DauerFeld
         label="Stand am Anfang, z. B. +12:30 oder -2:00"

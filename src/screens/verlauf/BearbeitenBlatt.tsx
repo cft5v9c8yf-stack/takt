@@ -9,6 +9,7 @@ import type { AblaufEintrag } from '../../logik/verlauf';
 import { datumVon, formatDauer, uhrzeitFeld, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { istIntern, kategorienFuer, taetigkeitName } from '../../logik/taetigkeit';
+import { ZeitFeld } from '../../ui/Felder';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -148,14 +149,14 @@ export function BearbeitenBlatt({
         <div className="zeitpaar">
           <label className="feld">
             <span>Beginn</span>
-            <input className="eingabe zeit-gross" type="time" value={beginn} onChange={(e) => setBeginn(e.target.value)} />
+            <ZeitFeld className="eingabe zeit-gross" value={beginn} onChange={setBeginn} />
           </label>
           <label className="feld">
             <span>Ende</span>
             {laeuft ? (
               <span className="eingabe zeit-gross laeuft">läuft</span>
             ) : (
-              <input className="eingabe zeit-gross" type="time" value={ende} onChange={(e) => setEnde(e.target.value)} />
+              <ZeitFeld className="eingabe zeit-gross" value={ende} onChange={setEnde} />
             )}
           </label>
         </div>

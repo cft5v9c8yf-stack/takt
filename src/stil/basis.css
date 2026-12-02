@@ -35,7 +35,7 @@ button {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -169,7 +169,7 @@ h3 {
   padding: 0 10px;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--link);
   font-family: var(--sans);
   font-size: 16px;
   font-weight: 600;
@@ -325,36 +325,93 @@ input[type='date'].eingabe {
 
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  bottom: max(10px, calc(var(--safe-bottom) - 6px));
   z-index: 10;
-  display: flex;
-  justify-content: center;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  margin: 0 auto;
+  max-width: calc(var(--breite) - 24px);
+  border-radius: 30px;
+  background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(7px) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-shine),
+    0 10px 30px var(--glass-shadow),
+    0 2px 6px var(--glass-shadow);
 }
-.tabbar-innen {
+/* Ohne Unschärfe wäre das Glas über Text schwer lesbar: dann deckend. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar {
+    background: var(--sheet);
+  }
+}
+/* Das Licht, das von oben auf das Glas fällt. */
+.tabbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 50% -10%, var(--glass-shine), transparent 60%);
+  opacity: 0.6;
+}
+.tabbar ul {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  width: 100%;
-  max-width: var(--breite);
+  gap: 2px;
+}
+.tabbar li {
+  min-width: 0;
 }
 .tabbar a {
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: var(--tabbar);
-  color: var(--muted);
-  font-size: 12px;
+  gap: 3px;
+  padding: 6px 0 7px;
+  border-radius: 24px;
+  font-family: var(--sans);
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.reiter-symbol {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.reiter-symbol svg {
+  display: block;
 }
 .tabbar a[aria-current='page'] {
   color: var(--ink);
+  background: linear-gradient(180deg, var(--lens-top), var(--lens-bottom));
+  box-shadow:
+    inset 0 1px 0 var(--lens-edge),
+    0 0 0 1.5px var(--gold),
+    0 4px 12px var(--glass-shadow);
+}
+html.tippt .tabbar {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar a {
+    transition: none;
+  }
 }
 
 /* ------------------------------------------------------------ Blatt von unten */

@@ -176,7 +176,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         )}
         <Tagesvers datum={heute} />
         <div className="motiv">
-          <HenochMotiv breite={220} />
+          <HenochMotiv breite={250} voll />
         </div>
         <div className="stapel">
           <div className="umschalter klein ort-wahl" role="group" aria-label="Arbeitsort">

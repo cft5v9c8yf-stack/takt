@@ -38,6 +38,8 @@ const paare: [string, string][] = [
   ['rubric', 'sheet'],
   ['accent', 'paper'],
   ['accent', 'sheet'],
+  ['link', 'paper'],
+  ['link', 'sheet'],
   ['paper', 'ink'], // Hauptknopf, Leisten
 ];
 

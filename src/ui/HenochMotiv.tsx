@@ -5,14 +5,18 @@ import { useId } from 'react';
  * darunter ein Weg, der in der Tiefe zur Sonne führt. Farben aus den Tokens, damit es
  * hell und dunkel stimmt. Der Verlauf auf dem Weg ist die einzige erlaubte Verlaufsfläche.
  */
-export function HenochMotiv({ breite = 280 }: { breite?: number }) {
+export function HenochMotiv({ breite = 280, voll = false }: { breite?: number; voll?: boolean }) {
+  // Über die ganze Breite: Horizont und Linien laufen bis an die Ränder, das Bild bleibt gleich groß.
+  const links = voll ? -2000 : 236;
+  const rechts = voll ? 3200 : 936;
   const id = useId();
   return (
     <svg
       className="henoch-motiv"
       viewBox="236 200 700 500"
-      width={breite}
+      width={voll ? '100%' : breite}
       height={(breite * 5) / 7}
+      preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
       focusable="false"
     >
@@ -28,7 +32,7 @@ export function HenochMotiv({ breite = 280 }: { breite?: number }) {
       </defs>
       <g fill="none" strokeWidth="3" stroke="var(--rule)">
         <path d="M443 455a143 143 0 0 1 286 0M390 455a196 196 0 0 1 392 0M336 455a250 250 0 0 1 500 0" />
-        <path d="M236 482H936M236 520H936M236 578H936M236 664H936" />
+        <path d={[482, 520, 578, 664].map((y) => `M${links} ${y}H${rechts}`).join('')} />
       </g>
       <path fill="var(--sun)" d="M500 455a86 86 0 0 1 172 0Z" />
       <path
@@ -41,7 +45,7 @@ export function HenochMotiv({ breite = 280 }: { breite?: number }) {
         stroke={`url(#${id}-kante)`}
         strokeWidth="3"
       />
-      <path stroke="var(--ink)" d="M236 455H936" strokeWidth="3.5" />
+      <path stroke="var(--ink)" d={`M${links} 455H${rechts}`} strokeWidth="3.5" />
     </svg>
   );
 }

@@ -4,6 +4,7 @@ const { chromium, devices } = require('playwright');
 // Vorher: npm run build && npx vite preview --port 4173 (Pfad /stundenbuch/ oder BASE_PATH setzen)
 const B = process.env.TAKT_URL ?? 'http://localhost:4173/stundenbuch/';
 const MIN = 60000;
+const de = (iso) => iso.split('-').reverse().join('.');
 const hm = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fmt = (min) => `${min < 0 ? '−' : ''}${Math.floor(Math.abs(min) / 60)}:${String(Math.abs(min) % 60).padStart(2, '0')}`;
 const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -58,7 +59,7 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
     await jetzt();
     if (await page.locator('text=Feierabend nachtragen').count()) {
       // Vortag offen (24.): Feierabend 16:30 nachtragen
-      await page.fill('[role=dialog] input[type=time]', '16:30');
+      await page.fill('[role=dialog] input[data-feld=zeit]', '16:30');
       await klick('text=Feierabend eintragen');
     }
     await zu(datum, start);
@@ -101,8 +102,8 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
       await klick('.verlauf-knoepfe .knopf:text-is("Urlaub, krank …")');
       const [von, bis, typ] = datum === '2026-11-10' ? ['2026-11-12', '2026-11-13', 'Urlaub'] : datum === '2026-11-17' ? [krank, krank, 'krank'] : [gleitzeit, gleitzeit, 'Gleitzeit-Abbau'];
       await klick(`[role=dialog] .chip:text-is("${typ}")`);
-      await page.fill('[role=dialog] input[type=date] >> nth=0', von);
-      if (typ === 'Urlaub' || typ === 'krank') await page.fill('[role=dialog] input[type=date] >> nth=1', bis);
+      await page.fill('[role=dialog] input[data-feld=datum] >> nth=0', de(von));
+      if (typ === 'Urlaub' || typ === 'krank') await page.fill('[role=dialog] input[data-feld=datum] >> nth=1', de(bis));
       await klick('[role=dialog] .knopf-haupt');
       const meldung = await page.locator('.leiste').textContent().catch(() => '');
       if (!/eingetragen/.test(meldung)) probleme.push(`${datum}: Abwesenheit nicht eingetragen (${meldung})`);
@@ -114,7 +115,7 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
   await zu('2026-11-30', '19:00');
   await page.goto(B + '#/verlauf/2026-11-05'); await page.waitForTimeout(250);
   await klick('.ablauf-arbeit >> nth=0');
-  await page.fill('[role=dialog] input[type=time] >> nth=0', '07:15');
+  await page.fill('[role=dialog] input[data-feld=zeit] >> nth=0', '07:15');
   await klick('text=Änderung speichern');
   erw['2026-11-05'].netto += hm('07:45') - hm('07:15'); // der 5.11. (i = 3) begann um 7:45
   await page.goto(B + '#/verlauf/2026-11-10'); await page.waitForTimeout(250);
@@ -122,8 +123,8 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
   erw['2026-11-10'].ort = 'buero';
   await page.goto(B + '#/verlauf/2026-11-26'); await page.waitForTimeout(250);
   await klick('text=Pause vergessen? Hier nachtragen');
-  await page.fill('[role=dialog] input[type=time] >> nth=0', '15:00');
-  await page.fill('[role=dialog] input[type=time] >> nth=1', '15:20');
+  await page.fill('[role=dialog] input[data-feld=zeit] >> nth=0', '15:00');
+  await page.fill('[role=dialog] input[data-feld=zeit] >> nth=1', '15:20');
   await klick('[role=dialog] .knopf-haupt');
   erw['2026-11-26'].netto -= 20; erw['2026-11-26'].pause += 20; erw['2026-11-26'].ticket -= 20;
 

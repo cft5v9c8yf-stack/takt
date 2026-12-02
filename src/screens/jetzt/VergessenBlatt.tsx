@@ -7,6 +7,7 @@ import type { Abschnitt } from '../../logik/typen';
 import { datumVon, formatUhrzeit, plusTage, uhrzeitFeld, wochentagName, zeitpunkt, kickerDatum } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { taetigkeitName } from '../../logik/taetigkeit';
+import { ZeitFeld } from '../../ui/Felder';
 
 /**
  * Vergessen auszustempeln (7.6): Ein Abschnitt eines früheren Tages ist noch offen.
@@ -74,12 +75,11 @@ export function VergessenBlatt({
         </p>
         <label className="feld">
           <span>Feierabend {kickerDatum(offen.datum)}</span>
-          <input
+          <ZeitFeld
             className="eingabe zeit-gross"
-            type="time"
             value={uhrzeit}
-            onChange={(e) => {
-              setUhrzeit(e.target.value);
+            onChange={(v) => {
+              setUhrzeit(v);
               setFehler(null);
             }}
           />

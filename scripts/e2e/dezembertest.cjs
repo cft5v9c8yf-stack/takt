@@ -56,7 +56,23 @@ const B = process.env.TAKT_URL ?? 'http://localhost:4173/stundenbuch/';
   // 21.–31.12. als Zeitraum: 8 Arbeitstage, davon zwei halbe
   await zelle('21').click();
   await klick('[role=dialog] .textknopf:text-is("Mehrere Tage eintragen")');
-  await page.fill('[role=dialog] input[type=date] >> nth=1', '2026-12-31');
+  // Über die Tastatur: „3112“ wird „31.12.“ im laufenden Jahr
+  const bisFeld = page.locator('[role=dialog] input[data-feld=datum] >> nth=1');
+  await bisFeld.click();
+  await page.waitForTimeout(100);
+  await bisFeld.pressSequentially('3112');
+  pruefe('Datum getippt', await bisFeld.inputValue(), '31.12');
+  // Uhrzeit über die Tastatur im Blatt „Arbeitszeit“
+  await klick('[role=dialog] .umschalter button:text-is("Arbeitszeit")');
+  const beginnFeld = page.locator('[role=dialog] input[data-feld=zeit] >> nth=0');
+  await beginnFeld.click();
+  await page.waitForTimeout(100);
+  await beginnFeld.pressSequentially('745');
+  pruefe('Zeit getippt', await beginnFeld.inputValue(), '7:45');
+  await beginnFeld.blur();
+  pruefe('Zeit ergänzt', await beginnFeld.inputValue(), '07:45');
+  await klick('[role=dialog] .umschalter button:text-is("Urlaub, krank")');
+  await klick('[role=dialog] .chip:text-is("Urlaub")');
   await klick('[role=dialog] .knopf-haupt');
   const meldung = await page.locator('.toast, [role=status]').first().textContent().catch(() => '');
   pruefe('Meldung Zeitraum', meldung.includes('8 Tage als Urlaub eingetragen, das sind 7 Tage Urlaub.'), true);

@@ -10,6 +10,7 @@ import { planeNachtrag, planePauseEinfuegen, tageFuerTyp, tagMitTyp, urlaubstage
 import { datumVon, formatTage, kurzesDatum, plusTage, wochentag, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { IconSchliessen } from '../../ui/Icons';
+import { DatumFeld, ZeitFeld } from '../../ui/Felder';
 
 export type NachtragArt = 'arbeitszeit' | 'pause' | 'tagestyp';
 
@@ -117,6 +118,7 @@ export function NachtragenBlatt({
     } else {
       const von = datum;
       const bisDatum = zeitraum ? bis : datum;
+      if (!bisDatum) return setFehler('Gib ein, bis zu welchem Tag.');
       if (bisDatum < von) return setFehler('Das Ende des Zeitraums liegt vor dem Anfang.');
       const tage = tageFuerTyp(von, bisDatum, typ, g.einst);
       if (tage.length === 0) return setFehler('In diesem Zeitraum liegt kein Arbeitstag.');
@@ -163,21 +165,19 @@ export function NachtragenBlatt({
         <div className={zeitraum ? 'zeitpaar' : undefined}>
           <label className="feld">
             <span>{zeitraum ? 'Von' : 'Tag'}</span>
-            <input
+            <DatumFeld
               className="eingabe"
-              type="date"
               value={datum}
-              max={art === 'tagestyp' ? undefined : heute}
-              onChange={(e) => {
-                setDatum(e.target.value);
-                if (bis < e.target.value) setBis(e.target.value);
+              onChange={(d) => {
+                setDatum(d);
+                if (d && bis < d) setBis(d);
               }}
             />
           </label>
           {zeitraum && (
             <label className="feld">
               <span>Bis</span>
-              <input className="eingabe" type="date" value={bis} min={datum} onChange={(e) => setBis(e.target.value)} />
+              <DatumFeld className="eingabe" value={bis} onChange={setBis} />
             </label>
           )}
         </div>
@@ -214,11 +214,11 @@ export function NachtragenBlatt({
             <div className="zeitpaar">
               <label className="feld">
                 <span>Pause von</span>
-                <input className="eingabe zeit-gross" type="time" value={pauseVon} onChange={(e) => setPauseVon(e.target.value)} />
+                <ZeitFeld className="eingabe zeit-gross" value={pauseVon} onChange={setPauseVon} />
               </label>
               <label className="feld">
                 <span>bis</span>
-                <input className="eingabe zeit-gross" type="time" value={pauseBis} onChange={(e) => setPauseBis(e.target.value)} />
+                <ZeitFeld className="eingabe zeit-gross" value={pauseBis} onChange={setPauseBis} />
               </label>
             </div>
             <p className="neben klein">
@@ -232,31 +232,29 @@ export function NachtragenBlatt({
             <div className="zeitpaar">
               <label className="feld">
                 <span>Beginn</span>
-                <input className="eingabe zeit-gross" type="time" value={beginn} onChange={(e) => setBeginn(e.target.value)} />
+                <ZeitFeld className="eingabe zeit-gross" value={beginn} onChange={setBeginn} />
               </label>
               <label className="feld">
                 <span>Ende</span>
-                <input className="eingabe zeit-gross" type="time" value={ende} onChange={(e) => setEnde(e.target.value)} />
+                <ZeitFeld className="eingabe zeit-gross" value={ende} onChange={setEnde} />
               </label>
             </div>
             {pausen.map((p, i) => (
               <div key={i} className="zeitpaar pause-zeile">
                 <label className="feld">
                   <span>Pause von</span>
-                  <input
+                  <ZeitFeld
                     className="eingabe"
-                    type="time"
                     value={p.von}
-                    onChange={(e) => setPausen(pausen.map((x, j) => (j === i ? { ...x, von: e.target.value } : x)))}
+                    onChange={(v) => setPausen(pausen.map((x, j) => (j === i ? { ...x, von: v } : x)))}
                   />
                 </label>
                 <label className="feld">
                   <span>bis</span>
-                  <input
+                  <ZeitFeld
                     className="eingabe"
-                    type="time"
                     value={p.bis}
-                    onChange={(e) => setPausen(pausen.map((x, j) => (j === i ? { ...x, bis: e.target.value } : x)))}
+                    onChange={(v) => setPausen(pausen.map((x, j) => (j === i ? { ...x, bis: v } : x)))}
                   />
                 </label>
                 <button
