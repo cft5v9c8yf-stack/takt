@@ -2,6 +2,8 @@ import { useRechnung } from '../../app/rechnung';
 import { geheZu, href } from '../../app/route';
 import { useUhr, type Grunddaten } from '../../daten/hooks';
 import { nachweis } from '../../logik/nachweis';
+import { nachweisCsv } from '../../logik/csv';
+import { dateiWeitergeben } from '../../app/datei';
 import { sollRegel } from '../../logik/tag';
 import {
   formatDauer,
@@ -57,6 +59,19 @@ export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: s
         </div>
         <button type="button" className="knopf knopf-haupt nachweis-drucken" onClick={() => window.print()}>
           <IconDrucken /> Drucken oder als PDF sichern
+        </button>
+        <button
+          type="button"
+          className="knopf"
+          onClick={() =>
+            dateiWeitergeben(
+              `stundennachweis-${monat}.csv`,
+              nachweisCsv(n, g.einst.name, monatTitel(monat)),
+              'text/csv;charset=utf-8',
+            ).catch((e) => console.error(e))
+          }
+        >
+          Als Tabelle für Excel sichern
         </button>
         <p className="neben klein">
           Im Druckdialog wählst du einen Drucker oder „Als PDF sichern“. Der Nachweis passt auf eine Seite DIN A4. Öffnet
