@@ -7,10 +7,10 @@ Das Stundenbuch ist eine schlanke Zeiterfassung für den Arbeitstag als Support 
 ## Bedienung in fünf Sätzen
 
 1. Morgens tippst du auf „Arbeit beginnen“, zur Pause auf „Pause“, danach auf „Weiter“ und abends auf „Feierabend“.
-2. Ein Ticket startest du mit „+ Ticket“, der Nummer und „Ticket starten“; seine Zeit läuft mit und ruht von selbst in der Pause, und ruhende Tickets setzt du mit einem Tipp fort.
+2. Ein Ticket startest du mit „+ Ticket“, der Nummer und „Ticket starten“, interne Leistung (Besprechung, Schulung, Dokumentation) mit „+ Interne Leistung“; die Zeit läuft mit, ruht von selbst in der Pause, und ruhende Tickets setzt du mit einem Tipp fort.
 3. „Jetzt“ zeigt dir, wann dein Soll erreicht ist, und erinnert an die Pflichtpause.
 4. Im „Verlauf“ korrigierst du Zeiten, trägst vergangene Tage und vergessene Pausen nach und setzt Urlaub, krank oder Gleitzeit-Abbau; jede Korrektur steht im Änderungsprotokoll.
-5. Die „Auswertung“ zeigt Woche und Überstundenkonto, und aus den Einstellungen druckst du den Stundennachweis eines Monats.
+5. Die „Auswertung“ zeigt Tag, Woche, Monat und Jahr mit Saldo, Überstundenkonto und wofür die Zeit verwendet wurde; den Stundennachweis eines Monats druckst du aus der Monatsansicht oder den Einstellungen.
 
 ## Backup
 

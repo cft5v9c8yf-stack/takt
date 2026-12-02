@@ -39,10 +39,11 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 - Code: Fachbegriffe deutsch wie im Datenmodell (`abschnitte`, `sitzungen`, `tagessollMin`), Kommentare deutsch.
 - Keine schweren UI-Bibliotheken. Icons als Inline-SVG (Strich 1,6).
 
-## Stand (Nacht zum 02.12.2026)
+## Stand (02.12.2026, früh)
 
-- **Phase 1 umgesetzt**, danach über Nacht aus Andreas' Rolle getestet und verbessert (bis 0.8.7): vergessene Pause nachtragen (teilt Arbeit und Ticketzeit), Kontostart erst mit dem ersten Eintrag, ruhende Tickets der letzten 14 Tage und „Weitermachen mit“ vor Arbeitsbeginn, ruhige Bilanz nach Feierabend, Abendhinweis auf leeren Tag, Hinweis zum Home-Bildschirm in Safari (iPhone), Fokus im Ticketfeld am PC, über Mitternacht weiter der angefangene Tag, schnelle Ticketlage auch nach Jahren (Lasttest mit einem Jahr Daten).
-- **Veröffentlicht** unter https://cft5v9c8yf-stack.github.io/takt/ (Repository öffentlich, Pages über Actions). Die Action baut für `/<Name des Repositorys>/`.
-- **Offen: Umbenennen des Repositorys in „stundenbuch“.** Nur sinnvoll, bevor Andreas die App auf dem iPhone installiert und echte Zeiten einträgt: Pages leitet nach einer Umbenennung nicht weiter, und die Home-Bildschirm-App müsste neu angelegt werden (iOS trennt deren Speicher). Sonst bleibt die Adresse `/takt/`; der Name in der App ist trotzdem „Stundenbuch“. Nach einer Umbenennung: `add_repo` für `stundenbuch`, Remote umstellen, README anpassen.
-- Von hier aus ist github.io nicht erreichbar (Proxy); ob die Seite steht, zeigt der grüne Schritt „deploy“ der Action.
-- **Phase 2** steht in `docs/auftrag.md` Abschnitt 8. Das Datenmodell trägt sie ohne Umbau.
+- **Version 0.12.x.** Phase 1 und über Nacht auf Andreas' Wünsche hin erweitert: Bibelvers des Tages vor Arbeitsbeginn statt Prognose (acht Verse, Luther 1912, in der Action Wort für Wort geprüft); **interne Leistung** neben Tickets (`Ticket.art = 'intern'`, Arten als `Kategorie.bereich = 'intern'`: Besprechung, Schulung, Dokumentation); **Arbeitsort nachträglich umschalten** (Verlauf und Karte „Arbeitstag“); **Auswertung Tag · Woche · Monat · Jahr** mit „Wofür“ (Tickets, interne Leistung, Sonstiges); Verlauf als Wochenkarten und Ablauf mit Zeitlinie; „Heute“ kompakt auf Jetzt; Urlaub, krank, Gleitzeit auch im Voraus.
+- Orientiert an führenden Apps (Toggl: Einträge nach Tagen mit Summen, Timer mit Liste; Clockodo: nur Tage mit Soll, Zeiten der letzten Tage neben der Stoppuhr; clockin/Personio: ein Tipp zum Stempeln, Abwesenheiten, Zeitkonten). Gestaltung modern und minimalistisch im Henoch-Design.
+- **Geprüft:** 102 Unit-Tests, Monatstest (`scripts/e2e/monatstest.cjs`, November 2026, alle Werte stimmen), Bürotag, Randfälle, PC (1366/1920), ein Jahr Testdaten (schnell), axe WCAG 2 AA hell und dunkel auf allen Seiten ohne Befund.
+- **Veröffentlicht** unter https://cft5v9c8yf-stack.github.io/takt/ (Repository „takt“, öffentlich, Pages über Actions; die Action baut für `/<Name des Repositorys>/`). Netzfreigaben für github.io und die Seiten der Vergleichs-Apps sind in Andreas' Standard-Umgebung eingetragen.
+- **Offen: Umbenennen des Repositorys in „stundenbuch“** – nur vor echter Nutzung sinnvoll (iOS trennt den Speicher der Home-Bildschirm-App je Adresse). Sonst bleibt `/takt/`; in der App heißt sie trotzdem „Stundenbuch“.
+- **Phase 2** (Auftrag Abschnitt 8): offen sind u. a. Tickets-Auswertung mit Kacheln, „Typisch“-Linie, CSV-Export, Aktions-Adressen, Tastenkürzel, Freitags-Fazit, Erinnerungen.
