@@ -42,7 +42,8 @@ export function App() {
             <NachweisSeite g={g} monat={route.monat} />
           )}
         </main>
-        <Tabbar route={route} />
+        {/* Auf dem Nachweis (weißes Blatt) stünde das Glas unleserlich über der Tabelle; zurück geht es oben. */}
+        {route.seite !== 'nachweis' && <Tabbar route={route} />}
         <UpdateLeiste />
       </div>
     </StempelProvider>

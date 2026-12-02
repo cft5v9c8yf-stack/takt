@@ -17,14 +17,19 @@ export function Blatt({
   klein?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Die Seite dahinter rechnet jede Sekunde neu und reicht dabei ein neues onSchliessen herein.
+  // Der Effekt darf deshalb nur einmal laufen: Sonst setzt er jede Sekunde den Fokus zurück und
+  // schließt die Tastatur (Andreas, 02.12.2026).
+  const schliessen = useRef(onSchliessen);
+  schliessen.current = onSchliessen;
   useEffect(() => {
     const vorher = document.activeElement as HTMLElement | null;
     // Hat ein Feld im Blatt schon den Fokus (autoFocus, z. B. die Ticketnummer am PC), bleibt er dort.
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && onSchliessen) {
+      if (e.key === 'Escape' && schliessen.current) {
         e.preventDefault();
-        onSchliessen();
+        schliessen.current();
       }
     };
     document.addEventListener('keydown', taste);
@@ -34,7 +39,7 @@ export function Blatt({
       document.body.style.overflow = '';
       vorher?.focus?.();
     };
-  }, [onSchliessen]);
+  }, []);
   return (
     <div className="blatt-hintergrund" onClick={(e) => e.target === e.currentTarget && onSchliessen?.()}>
       <div

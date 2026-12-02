@@ -108,10 +108,25 @@ h3 {
   min-height: 100dvh;
 }
 
+/* Eine deckende Fläche unter der Statusleiste: Text, der darunter scrollt, verschwindet sauber,
+   statt hinter der Uhr halb durchzuscheinen. Das iPhone sieht oben eine feste Kante und legt
+   keinen weichen Schleier mehr über die Kopfzeile (Andreas, 02.12.2026). */
+.app::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--paper);
+  z-index: 20;
+  pointer-events: none;
+}
+
 .seite {
   max-width: var(--breite);
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 18px) calc(var(--rand) + var(--safe-right))
+  padding: calc(var(--safe-top) + 24px) calc(var(--rand) + var(--safe-right))
     calc(var(--tabbar) + var(--safe-bottom) + 32px) calc(var(--rand) + var(--safe-left));
 }
 
@@ -533,6 +548,12 @@ html.tippt .tabbar {
 @media (hover: hover) and (pointer: fine) {
   .nur-touch {
     display: none;
+  }
+}
+/* Und umgekehrt: was nur mit Maus und Drucker am PC Sinn hat */
+@media not ((hover: hover) and (pointer: fine)) {
+  .nur-maus {
+    display: none !important;
   }
 }
 

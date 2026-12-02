@@ -59,7 +59,10 @@ const B = process.env.TAKT_URL ?? 'http://localhost:4173/stundenbuch/';
   // Über die Tastatur: „3112“ wird „31.12.“ im laufenden Jahr
   const bisFeld = page.locator('[role=dialog] input[data-feld=datum] >> nth=1');
   await bisFeld.click();
-  await page.waitForTimeout(100);
+  // Die Seite dahinter tickt jede Sekunde: das Feld muss trotzdem den Fokus behalten.
+  await page.clock.runFor(3000);
+  await page.waitForTimeout(300);
+  pruefe('Fokus bleibt im Feld', await bisFeld.evaluate((e) => e === document.activeElement), true);
   await bisFeld.pressSequentially('3112');
   pruefe('Datum getippt', await bisFeld.inputValue(), '31.12');
   // Uhrzeit über die Tastatur im Blatt „Arbeitszeit“

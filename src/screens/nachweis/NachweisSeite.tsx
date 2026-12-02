@@ -3,6 +3,7 @@ import { geheZu, href } from '../../app/route';
 import { useUhr, type Grunddaten } from '../../daten/hooks';
 import { nachweis } from '../../logik/nachweis';
 import { nachweisCsv } from '../../logik/csv';
+import { nachweisPdf } from '../../logik/nachweisPdf';
 import { dateiWeitergeben } from '../../app/datei';
 import { sollRegel } from '../../logik/tag';
 import {
@@ -23,8 +24,8 @@ const d = (ms: number | null) => (ms === null ? '' : formatDauer(ms));
 const u = (ms: number | null) => (ms === null ? '' : formatUhrzeit(ms));
 
 /**
- * Stundennachweis eines Monats zum Unterschreiben: DIN A4 hoch, gedruckt über window.print()
- * (am iPhone und am PC auch „Als PDF sichern“).
+ * Stundennachweis eines Monats zum Unterschreiben: DIN A4 hoch, als PDF-Datei aus der App
+ * (geht auch in der Home-Bildschirm-App des iPhones, wo window.print() nichts tut).
  */
 export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: string }) {
   const jetzt = useUhr();
@@ -58,8 +59,18 @@ export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: s
             <span className="icon-knopf" aria-hidden="true" />
           )}
         </div>
-        <button type="button" className="knopf knopf-haupt nachweis-drucken" onClick={() => window.print()}>
-          <IconDrucken /> Drucken oder als PDF sichern
+        <button
+          type="button"
+          className="knopf knopf-haupt nachweis-drucken"
+          onClick={() =>
+            dateiWeitergeben(
+              `stundennachweis-${monat}.pdf`,
+              nachweisPdf(n, { monat, name: g.einst.name, regel, heute }),
+              'application/pdf',
+            ).catch((e) => console.error(e))
+          }
+        >
+          <IconDrucken /> Als PDF sichern oder drucken
         </button>
         <button
           type="button"
@@ -75,9 +86,12 @@ export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: s
           Als Tabelle für Excel sichern
         </button>
         <p className="neben klein">
-          Im Druckdialog wählst du einen Drucker oder „Als PDF sichern“. Der Nachweis passt auf eine Seite DIN A4. Öffnet
-          sich auf dem iPhone kein Druckdialog, druck den Nachweis am PC oder öffne die Seite in Safari.
+          Die App macht daraus eine PDF-Datei, eine Seite DIN A4. Auf dem iPhone öffnet sich das Teilen-Blatt: Dort kannst
+          du drucken, in Dateien sichern oder per Mail schicken. Am PC wird die Datei geladen.
         </p>
+        <button type="button" className="textknopf nur-maus" onClick={() => window.print()}>
+          Direkt im Browser drucken
+        </button>
       </div>
 
       <article className="nachweis" aria-label={`Stundennachweis ${monatTitel(monat)}`}>
