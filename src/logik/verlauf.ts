@@ -6,7 +6,16 @@ import { tageZwischen, wochentag, zeitpunkt } from './zeit';
 
 export type AblaufEintrag =
   | { art: 'abschnitt'; start: number; dauerMs: number; laeuft: boolean; abschnitt: Abschnitt; titel: string }
-  | { art: 'sitzung'; start: number; dauerMs: number; laeuft: boolean; sitzung: Sitzung; ticket: Ticket; titel: string };
+  | {
+      art: 'sitzung';
+      start: number;
+      dauerMs: number;
+      laeuft: boolean;
+      sitzung: Sitzung;
+      ticket: Ticket;
+      titel: string;
+      intern: boolean;
+    };
 
 /**
  * Der Ablauf eines Tages: Arbeit, Pausen und Ticketzeiten nach Uhrzeit.
@@ -35,6 +44,7 @@ export function baueAblauf(
     if (!t) continue;
     const kategorie = kategorien.find((k) => k.id === t.kategorieId)?.name;
     const ergebnis = t.status === 'abgeschlossen' && t.ergebnis ? ERGEBNIS_TEXT[t.ergebnis] : null;
+    const intern = t.art === 'intern';
     liste.push({
       art: 'sitzung',
       start: Date.parse(s.start),
@@ -42,7 +52,10 @@ export function baueAblauf(
       laeuft: s.ende === null,
       sitzung: s,
       ticket: t,
-      titel: [`Ticket ${t.nummer}`, kategorie, t.stichwort, ergebnis].filter(Boolean).join(' · '),
+      intern,
+      titel: intern
+        ? [kategorie ?? 'Interne Leistung', t.stichwort].filter(Boolean).join(' · ')
+        : [`Ticket ${t.nummer}`, kategorie, t.stichwort, ergebnis].filter(Boolean).join(' · '),
     });
   }
   // Bei gleicher Startzeit zuerst die Arbeit, dann das Ticket darin.

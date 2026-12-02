@@ -19,7 +19,21 @@ describe('Datenbank', () => {
     await initialisiere(um(D, '08:00'), db);
     const einst = await db.einstellungen.get('standard');
     expect(einst?.kontoStart).toBe(D);
-    expect(await db.kategorien.count()).toBe(2);
+    expect(await db.kategorien.count()).toBe(5); // 2 für Tickets, 3 Arten interner Leistung
+  });
+
+  it('legt die Arten interner Leistung an, auch bei älteren Daten', async () => {
+    expect((await db.kategorien.orderBy('reihenfolge').toArray()).filter((k) => k.bereich === 'intern').map((k) => k.name)).toEqual([
+      'Besprechung',
+      'Schulung',
+      'Dokumentation',
+    ]);
+    // Ältere Daten ohne interne Arten: beim nächsten Start ergänzt, nur einmal.
+    const alt = new StundenbuchDB(`test-alt-${n}`);
+    await alt.kategorien.bulkPut([{ id: 'k1', name: 'Bedienung', reihenfolge: 0, archiviert: false }]);
+    await initialisiere(um(D, '07:00'), alt);
+    await initialisiere(um(D, '08:00'), alt);
+    expect((await alt.kategorien.toArray()).filter((k) => k.bereich === 'intern')).toHaveLength(3);
   });
 
   it('lässt das Konto erst mit dem ersten Eintrag beginnen', async () => {

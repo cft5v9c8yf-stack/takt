@@ -14,8 +14,9 @@ import { hinweise, minutenText } from '../../logik/pause';
 import { sollPrognose, type Prognose } from '../../logik/prognose';
 import { uebersichtFuer } from '../../logik/konto';
 import type { TagesUebersicht } from '../../logik/tag';
-import { ERGEBNIS_TEXT, type Ort } from '../../logik/typen';
+import { ERGEBNIS_TEXT, type Kategorie, type Ort, type TaetigkeitArt, type Ticket } from '../../logik/typen';
 import { ermittleZustand, ZUSTAND_TEXT, type Zustand } from '../../logik/zustand';
+import { chipName, istIntern, taetigkeitName } from '../../logik/taetigkeit';
 import {
   aufMinute,
   formatDauer,
@@ -36,7 +37,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const { heute, roh, kontext, offenerAbschnitt } = useRechnung(g, jetzt);
   const tickets = useTicketLage();
   const { ausfuehren } = useStempel();
-  const [blatt, setBlatt] = useState<null | 'ticket' | 'fertig'>(null);
+  const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig'>(null);
   const [ortWahl, setOrtWahl] = useState<Ort | null>(null);
   const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
   const [nochAmArbeiten, setNochAmArbeiten] = useState(false);
@@ -63,6 +64,8 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
     setAblage(leseZwischenablage());
     setBlatt('ticket');
   };
+  const neueLeistung = () => setBlatt('intern');
+  const name = (t: Ticket) => taetigkeitName(t, g.kategorien);
 
   const zustand = ermittleZustand(offenerAbschnitt, tickets.offeneSitzung);
   // Wer über Mitternacht weiterarbeitet, sieht weiter den angefangenen Arbeitstag.
@@ -79,18 +82,23 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const ort: Ort = ortWahl ?? roh.tage.get(heute)?.ort ?? g.einst.ortJeWochentag[wochentag(heute)] ?? 'homeoffice';
   const kategorie = (id?: string) => g.kategorien.find((k) => k.id === id)?.name;
 
-  const ticketStartText = (nummer: string) => () => `Ticket ${nummer} gestartet`;
+  const startText = (art: TaetigkeitArt, nummer: string, kategorieId: string | null) => () =>
+    art === 'intern' ? `${g.kategorien.find((k) => k.id === kategorieId)?.name ?? 'Interne Leistung'} gestartet` : `Ticket ${nummer} gestartet`;
 
   const blaetter = (
     <>
-      {blatt === 'ticket' && (
+      {(blatt === 'ticket' || blatt === 'intern') && (
         <NeuesTicketBlatt
           g={g}
           lage={tickets}
           zwischenablage={ablage}
+          start={blatt}
           onSchliessen={() => setBlatt(null)}
-          onStarten={async (nummer, kategorieId, stichwort) => {
-            const ok = await ausfuehren({ art: 'ticketStarten', nummer, kategorieId, stichwort, ort }, ticketStartText(nummer));
+          onStarten={async (art, nummer, kategorieId, stichwort) => {
+            const ok = await ausfuehren(
+              { art: 'ticketStarten', taetigkeit: art, nummer, kategorieId, stichwort, ort },
+              startText(art, nummer, kategorieId),
+            );
             if (ok) setBlatt(null);
           }}
         />
@@ -145,11 +153,16 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
           >
             {tag.gestempelt ? 'Arbeit fortsetzen' : 'Arbeit beginnen'}
           </button>
-          <button type="button" className="textknopf" onClick={neuesTicket}>
-            + Mit einem Ticket beginnen
-          </button>
+          <div className="textknopf-reihe">
+            <button type="button" className="textknopf" onClick={neuesTicket}>
+              + Mit Ticket beginnen
+            </button>
+            <button type="button" className="textknopf" onClick={neueLeistung}>
+              + Mit interner Leistung
+            </button>
+          </div>
         </div>
-        <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} titel="Weitermachen mit" />
+        <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} kategorien={g.kategorien} titel="Weitermachen mit" />
         <p className="wochenzeile neben">
           Diese Woche: <span className="zahl">{formatDauer(w.summe.nettoMs)}</span> von{' '}
           <span className="zahl">{formatDauer(w.summe.sollMs)}</span> h · Saldo{' '}
@@ -175,19 +188,21 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
     <>
       <Kopf heute={heute} />
       <BackupErinnerung g={g} heute={heute} />
-      <p className={`zustand zustand-${zustand}`}>
+      <p className={`zustand zustand-${zustand === 'ticket' && laufendes && istIntern(laufendes) ? 'intern' : zustand}`}>
         <span className="zustand-punkt" aria-hidden="true" />
-        {ZUSTAND_TEXT[zustand]}
+        {zustand === 'ticket' && laufendes && istIntern(laufendes) ? 'Interne Leistung' : ZUSTAND_TEXT[zustand]}
         {zustand === 'pause' && tickets.pausiertesTicket && (
-          <span className="neben"> · Ticket {tickets.pausiertesTicket.nummer} ruht</span>
+          <span className="neben"> · {name(tickets.pausiertesTicket)} ruht</span>
         )}
       </p>
       {zustand === 'ticket' && laufendes && (
         <div className="ticket-kopf">
-          <h1 className="ueberschrift">Ticket {laufendes.nummer}</h1>
-          {(kategorie(laufendes.kategorieId) || laufendes.stichwort) && (
-            <p className="neben">{[kategorie(laufendes.kategorieId), laufendes.stichwort].filter(Boolean).join(' · ')}</p>
-          )}
+          <h1 className="ueberschrift">{name(laufendes)}</h1>
+          {istIntern(laufendes)
+            ? laufendes.stichwort && <p className="neben">{laufendes.stichwort}</p>
+            : (kategorie(laufendes.kategorieId) || laufendes.stichwort) && (
+                <p className="neben">{[kategorie(laufendes.kategorieId), laufendes.stichwort].filter(Boolean).join(' · ')}</p>
+              )}
         </div>
       )}
       <p className="grosse-zeit zahl" aria-live="off">
@@ -195,7 +210,9 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       </p>
       <p className="grosse-zeit-unter neben">
         {zustand === 'ticket'
-          ? 'So lange arbeitest du an diesem Ticket.'
+          ? laufendes && istIntern(laufendes)
+            ? 'So lange bist du schon dabei.'
+            : 'So lange arbeitest du an diesem Ticket.'
           : zustand === 'pause'
             ? `Pause seit ${formatUhrzeit(Date.parse(offenerAbschnitt!.start))}`
             : 'So lange hast du heute gearbeitet.'}
@@ -222,11 +239,24 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             </button>
           </div>
         )}
+        {zustand === 'arbeit' && (
+          <button type="button" className="textknopf" onClick={neueLeistung}>
+            + Interne Leistung
+          </button>
+        )}
         {zustand === 'ticket' && (
           <>
             <div className="knopf-reihe">
-              <button type="button" className="knopf knopf-haupt" onClick={() => setBlatt('fertig')}>
-                Ticket fertig
+              <button
+                type="button"
+                className="knopf knopf-haupt"
+                onClick={() =>
+                  laufendes && istIntern(laufendes)
+                    ? ausfuehren({ art: 'ticketFertig', ergebnis: null }, () => `${name(laufendes)} beendet`)
+                    : setBlatt('fertig')
+                }
+              >
+                {laufendes && istIntern(laufendes) ? 'Fertig' : 'Ticket fertig'}
               </button>
               <button
                 type="button"
@@ -236,9 +266,14 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
                 Pause
               </button>
             </div>
-            <button type="button" className="textknopf" onClick={neuesTicket}>
-              + Anderes Ticket starten
-            </button>
+            <div className="textknopf-reihe">
+              <button type="button" className="textknopf" onClick={neuesTicket}>
+                + Anderes Ticket
+              </button>
+              <button type="button" className="textknopf" onClick={neueLeistung}>
+                + Interne Leistung
+              </button>
+            </div>
           </>
         )}
         {zustand === 'pause' && (
@@ -248,7 +283,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             onClick={() =>
               ausfuehren({ art: 'weiter' }, (t) =>
                 tickets.pausiertesTicket
-                  ? `Weiter um ${formatUhrzeit(t)} mit Ticket ${tickets.pausiertesTicket.nummer}`
+                  ? `Weiter um ${formatUhrzeit(t)} mit ${name(tickets.pausiertesTicket)}`
                   : `Weiter um ${formatUhrzeit(t)}`,
               )
             }
@@ -284,7 +319,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         />
       </section>
 
-      {zustand !== 'pause' && <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} />}
+      {zustand !== 'pause' && <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} kategorien={g.kategorien} />}
 
       <div className="feierabend-zeile">
         <button
@@ -301,7 +336,19 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
 }
 
 /** Ruhende Tickets als Chips; ein Tipp setzt das Ticket fort und stempelt bei Bedarf ein. */
-function RuhendeTickets({ lage, jetzt, ort, titel = 'Ruhend' }: { lage: TicketLage; jetzt: number; ort: Ort; titel?: string }) {
+function RuhendeTickets({
+  lage,
+  jetzt,
+  ort,
+  kategorien,
+  titel = 'Ruhend',
+}: {
+  lage: TicketLage;
+  jetzt: number;
+  ort: Ort;
+  kategorien: Kategorie[];
+  titel?: string;
+}) {
   const { ausfuehren } = useStempel();
   if (lage.ruhende.length === 0) return null;
   return (
@@ -313,10 +360,13 @@ function RuhendeTickets({ lage, jetzt, ort, titel = 'Ruhend' }: { lage: TicketLa
             key={t.id}
             type="button"
             className="chip"
-            onClick={() => ausfuehren({ art: 'ticketStarten', nummer: t.nummer, bestehend: t, ort }, () => `Ticket ${t.nummer} geht weiter`)}
-            aria-label={`Ticket ${t.nummer} fortsetzen, bisher ${formatDauer(zeitVon(lage, t.id, jetzt))}`}
+            onClick={() =>
+              ausfuehren({ art: 'ticketStarten', nummer: t.nummer, bestehend: t, ort }, () => `${taetigkeitName(t, kategorien)} geht weiter`)
+            }
+            aria-label={`${taetigkeitName(t, kategorien)} fortsetzen, bisher ${formatDauer(zeitVon(lage, t.id, jetzt))}`}
           >
-            <span className="zahl">{t.nummer}</span>
+            {istIntern(t) && <span className="punkt punkt-intern" aria-hidden="true" />}
+            <span className={istIntern(t) ? undefined : 'zahl'}>{chipName(t, kategorien)}</span>
             <span className="neben zahl">{formatDauer(zeitVon(lage, t.id, jetzt))}</span>
           </button>
         ))}

@@ -10,6 +10,7 @@ export function Zeitleiste({
   datum,
   abschnitte,
   sitzungen,
+  intern,
   jetzt,
   sollUm,
   istHeute,
@@ -17,6 +18,8 @@ export function Zeitleiste({
   datum: string;
   abschnitte: Abschnitt[];
   sitzungen: Sitzung[];
+  /** IDs der Tickets, die interne Leistung sind (eigene Farbe). */
+  intern: Set<string>;
   jetzt: number;
   sollUm: number | null;
   istHeute: boolean;
@@ -50,7 +53,7 @@ export function Zeitleiste({
           ),
         )}
         {sitzungen.map((s) => (
-          <span key={s.id} className="zl-ticket" style={{ left: pos(Date.parse(s.start)), width: breite(Date.parse(s.start), ende(s)) }} />
+          <span key={s.id} className={intern.has(s.ticketId) ? 'zl-ticket zl-intern' : 'zl-ticket'} style={{ left: pos(Date.parse(s.start)), width: breite(Date.parse(s.start), ende(s)) }} />
         ))}
         {sollUm !== null && <span className="zl-soll" style={{ left: pos(sollUm) }} />}
         {istHeute && <span className="zl-jetzt" style={{ left: pos(jetzt) }} />}
@@ -69,6 +72,11 @@ export function Zeitleiste({
         <span>
           <i className="lg-ticket" /> Ticket
         </span>
+        {sitzungen.some((s) => intern.has(s.ticketId)) && (
+          <span>
+            <i className="lg-intern" /> Intern
+          </span>
+        )}
         <span>
           <i className="lg-pause" /> Pause
         </span>

@@ -6,6 +6,7 @@ import { uebersichtFuer, rohdaten } from '../../logik/konto';
 import type { Abschnitt } from '../../logik/typen';
 import { datumVon, formatUhrzeit, plusTage, uhrzeitFeld, wochentagName, zeitpunkt, kickerDatum } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
+import { taetigkeitName } from '../../logik/taetigkeit';
 
 /**
  * Vergessen auszustempeln (7.6): Ein Abschnitt eines früheren Tages ist noch offen.
@@ -68,7 +69,7 @@ export function VergessenBlatt({
       <div className="stapel">
         <p>
           Du hast {wann} um {formatUhrzeit(beginn)} angefangen
-          {ticketLage.laufendesTicket ? ` (zuletzt an Ticket ${ticketLage.laufendesTicket.nummer})` : ''} und nicht
+          {ticketLage.laufendesTicket ? ` (zuletzt an ${taetigkeitName(ticketLage.laufendesTicket, g.kategorien)})` : ''} und nicht
           ausgestempelt. Wann hattest du Feierabend?
         </p>
         <label className="feld">

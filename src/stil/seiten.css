@@ -952,3 +952,24 @@ a.knopf {
   font-size: 14px;
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------ Interne Leistung */
+
+.punkt-intern {
+  background: var(--intern);
+}
+.zustand-intern .zustand-punkt {
+  background: var(--intern);
+}
+.textknopf-reihe {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.zl-balken > .zl-intern,
+.lg-intern,
+.ablauf-intern .ablauf-punkt {
+  background: var(--intern);
+}

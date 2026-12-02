@@ -1,7 +1,7 @@
 import { db as standardDb, neueId, type StundenbuchDB } from './db';
 import type { Daten } from '../logik/backup';
 import { TABELLEN } from '../logik/backup';
-import { standardEinstellungen, standardKategorien } from '../logik/standard';
+import { standardEinstellungen, standardKategorien, standardLeistungsarten } from '../logik/standard';
 import type { Abschnitt, Aenderung, Einstellungen, ObjektArt, Sitzung, Tag, Ticket } from '../logik/typen';
 import { datumVon } from '../logik/zeit';
 import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, type Tabelle } from '../logik/zustand';
@@ -14,6 +14,12 @@ export async function initialisiere(jetzt = Date.now(), db: StundenbuchDB = stan
     if (!(await db.einstellungen.get('standard'))) {
       await db.einstellungen.put(standardEinstellungen(datumVon(jetzt)));
       if ((await db.kategorien.count()) === 0) await db.kategorien.bulkPut(standardKategorien(neueId));
+    }
+    // Ältere Daten kennen noch keine interne Leistung: deren Arten einmalig ergänzen.
+    const alle = await db.kategorien.toArray();
+    if (alle.length > 0 && !alle.some((k) => k.bereich === 'intern')) {
+      const ab = Math.max(...alle.map((k) => k.reihenfolge)) + 1;
+      await db.kategorien.bulkPut(standardLeistungsarten(neueId, ab));
     }
     await kontoStartNachziehen(jetzt, db);
   });
@@ -91,7 +97,7 @@ export async function stempeln(aktion: Aktion, jetzt = Date.now(), db: Stundenbu
     await kontoStartNachziehen(jetzt, db);
     const lage = await ladeLage(jetzt, db);
     let a = aktion;
-    if (a.art === 'ticketStarten' && !a.bestehend) {
+    if (a.art === 'ticketStarten' && !a.bestehend && a.taetigkeit !== 'intern') {
       const bestehend = await db.tickets.where('nummer').equals(a.nummer.trim()).first();
       if (bestehend) a = { ...a, bestehend };
     }

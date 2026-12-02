@@ -105,7 +105,15 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
       />
 
       {abschnitte.length > 0 && (
-        <Zeitleiste datum={datum} abschnitte={abschnitte} sitzungen={sitzungen} jetzt={jetzt} sollUm={sollUm} istHeute={datum === heute} />
+        <Zeitleiste
+          datum={datum}
+          abschnitte={abschnitte}
+          sitzungen={sitzungen}
+          intern={new Set([...(tagesTickets?.tickets.values() ?? [])].filter((t) => t.art === 'intern').map((t) => t.id))}
+          jetzt={jetzt}
+          sollUm={sollUm}
+          istHeute={datum === heute}
+        />
       )}
 
       <section className="ablauf" aria-labelledby="ablauf-titel">
@@ -126,7 +134,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
               <li key={e.art === 'abschnitt' ? e.abschnitt.id : e.sitzung.id}>
                 <button
                   type="button"
-                  className={`ablauf-zeile ablauf-${e.art === 'abschnitt' ? e.abschnitt.art : 'ticket'}`}
+                  className={`ablauf-zeile ablauf-${e.art === 'abschnitt' ? e.abschnitt.art : e.intern ? 'intern' : 'ticket'}`}
                   onClick={() => setBearbeiten(e)}
                 >
                   <span className="zahl ablauf-zeit">{formatUhrzeit(e.start)}</span>

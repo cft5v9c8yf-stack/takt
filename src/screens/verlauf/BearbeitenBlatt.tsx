@@ -8,6 +8,7 @@ import type { Abschnitt, Ergebnis, Sitzung, Ticket } from '../../logik/typen';
 import type { AblaufEintrag } from '../../logik/verlauf';
 import { datumVon, formatDauer, uhrzeitFeld, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
+import { istIntern, kategorienFuer, taetigkeitName } from '../../logik/taetigkeit';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -49,8 +50,13 @@ export function BearbeitenBlatt({
   const [loeschenFragen, setLoeschenFragen] = useState(false);
   const laeuft = roh.ende === null;
 
+  const intern = !!ticket && istIntern(ticket);
   const titel =
-    eintrag.art === 'sitzung' ? `Ticket ${eintrag.ticket.nummer}` : eintrag.abschnitt.art === 'arbeit' ? 'Arbeitszeit' : 'Pause';
+    eintrag.art === 'sitzung'
+      ? taetigkeitName(eintrag.ticket, g.kategorien)
+      : eintrag.abschnitt.art === 'arbeit'
+        ? 'Arbeitszeit'
+        : 'Pause';
 
   const speichern = async () => {
     const jetzt = Date.now();
@@ -72,7 +78,7 @@ export function BearbeitenBlatt({
       if (f) return setFehler(f);
       korrekturen.push({ objekt: 'Sitzung', alt: eintrag.sitzung, neu });
 
-      const n = nummer.trim();
+      const n = intern ? eintrag.ticket.nummer : nummer.trim();
       if (!n) return setFehler('Bitte gib eine Ticketnummer ein.');
       if (n !== eintrag.ticket.nummer) {
         const andere = await db.tickets.where('nummer').equals(n).first();
@@ -83,7 +89,9 @@ export function BearbeitenBlatt({
       else delete t.kategorieId;
       if (stichwort.trim()) t.stichwort = stichwort.trim();
       else delete t.stichwort;
-      if (ergebnis === 'offen') {
+      if (intern) {
+        // Interne Leistung hat kein Ergebnis; ihr Stand bleibt.
+      } else if (ergebnis === 'offen') {
         // Läuft das Ticket gerade, bleibt es offen; sonst ruht es.
         if (t.status === 'abgeschlossen') t.status = 'ruht';
         t.ergebnis = null;
@@ -155,14 +163,16 @@ export function BearbeitenBlatt({
 
         {ticket && (
           <>
-            <label className="feld">
-              <span>Ticketnummer</span>
-              <input className="eingabe zahl" inputMode="numeric" value={nummer} onChange={(e) => setNummer(e.target.value)} />
-            </label>
+            {!intern && (
+              <label className="feld">
+                <span>Ticketnummer</span>
+                <input className="eingabe zahl" inputMode="numeric" value={nummer} onChange={(e) => setNummer(e.target.value)} />
+              </label>
+            )}
             <div>
-              <p className="abschnitt-titel">Kategorie</p>
-              <div className="chips umbrechend" role="group" aria-label="Kategorie">
-                {g.kategorien
+              <p className="abschnitt-titel">{intern ? 'Art der Leistung' : 'Kategorie'}</p>
+              <div className="chips umbrechend" role="group" aria-label={intern ? 'Art der Leistung' : 'Kategorie'}>
+                {kategorienFuer(g.kategorien, intern ? 'intern' : 'ticket')
                   .filter((k) => !k.archiviert || k.id === kategorieId)
                   .map((k) => (
                     <button
@@ -181,7 +191,7 @@ export function BearbeitenBlatt({
               <span>Stichwort</span>
               <input className="eingabe" value={stichwort} maxLength={60} onChange={(e) => setStichwort(e.target.value)} />
             </label>
-            {!laeuft && (
+            {!laeuft && !intern && (
               <div>
                 <p className="abschnitt-titel">Ergebnis</p>
                 <div className="chips umbrechend" role="group" aria-label="Ergebnis">

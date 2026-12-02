@@ -67,8 +67,9 @@ export interface TicketLage {
   /** Alle Sitzungen der Tickets, die laufen, pausiert sind oder ruhen. */
   sitzungenJeTicket: Map<string, Sitzung[]>;
   ruhende: Ticket[];
-  /** Kategorie des zuletzt angelegten oder fortgesetzten Tickets, für die Vorauswahl. */
+  /** Zuletzt genutzte Kategorie (Ticket) bzw. Art (interne Leistung), für die Vorauswahl. */
   letzteKategorieId?: string;
+  letzteLeistungsartId?: string;
 }
 
 /** Was „Jetzt“ über Tickets wissen muss. */
@@ -95,9 +96,19 @@ export function useTicketLage(): TicketLage | undefined {
       .filter((t) => t !== laufendesTicket && t !== pausiertesTicket)
       .filter((t) => letzteAktivitaet(t) >= grenze)
       .sort((a, b) => letzteAktivitaet(b).localeCompare(letzteAktivitaet(a)));
+    // Vorauswahl: die zuletzt genutzte Kategorie eines Tickets und Art einer internen Leistung.
     let letzteKategorieId: string | undefined;
-    if (letzteSitzung) letzteKategorieId = (await db.tickets.get(letzteSitzung.ticketId))?.kategorieId;
-    return { offeneSitzung, laufendesTicket, pausiertesTicket, sitzungenJeTicket, ruhende, letzteKategorieId };
+    let letzteLeistungsartId: string | undefined;
+    const neueste = await db.sitzungen.orderBy('start').reverse().limit(60).toArray();
+    const ihreTickets = await db.tickets.bulkGet([...new Set(neueste.map((s) => s.ticketId))]);
+    for (const s of neueste) {
+      const t = ihreTickets.find((x) => x?.id === s.ticketId);
+      if (!t) continue;
+      if (t.art === 'intern') letzteLeistungsartId ??= t.kategorieId;
+      else letzteKategorieId ??= t.kategorieId;
+      if (letzteKategorieId && letzteLeistungsartId) break;
+    }
+    return { offeneSitzung, laufendesTicket, pausiertesTicket, sitzungenJeTicket, ruhende, letzteKategorieId, letzteLeistungsartId };
   }, []);
 }
 

@@ -69,13 +69,15 @@ export function objektText(a: Aenderung, k: Kontext): string {
       return datum ? `${art} am ${kurzesDatum(datum)}` : art;
     }
     case 'Ticket': {
-      const nummer = typeof quelle?.nummer === 'string' ? quelle.nummer : k.tickets.get(a.objektId)?.nummer;
-      return nummer ? `Ticket ${nummer}` : 'Ticket';
+      const t = (quelle as Ticket | null) ?? k.tickets.get(a.objektId);
+      if (t?.art === 'intern') return `Interne Leistung ${k.kategorien.find((x) => x.id === t.kategorieId)?.name ?? ''}`.trim();
+      return t?.nummer ? `Ticket ${t.nummer}` : 'Ticket';
     }
     case 'Sitzung': {
       const ticketId = typeof quelle?.ticketId === 'string' ? quelle.ticketId : undefined;
-      const nummer = ticketId ? k.tickets.get(ticketId)?.nummer : undefined;
-      return nummer ? `Ticketzeit ${nummer}` : 'Ticketzeit';
+      const t = ticketId ? k.tickets.get(ticketId) : undefined;
+      if (t?.art === 'intern') return `Zeit für ${k.kategorien.find((x) => x.id === t.kategorieId)?.name ?? 'interne Leistung'}`;
+      return t ? `Ticketzeit ${t.nummer}` : 'Ticketzeit';
     }
   }
   return o ? String(a.objekt) : '';

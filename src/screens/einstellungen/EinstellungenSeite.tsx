@@ -8,6 +8,7 @@ import type { Grunddaten } from '../../daten/hooks';
 import { pruefeBackup, type Backup, type Vorschau } from '../../logik/backup';
 import { aktuelleRegel, dauerFeld, gueltigesMuster, leseDauer, setzeSollRegel } from '../../logik/einstellungen';
 import { passtMuster } from '../../logik/tickets';
+import { kategorienFuer } from '../../logik/taetigkeit';
 import type { Darstellung, Einstellungen, Kategorie, Ort } from '../../logik/typen';
 import {
   datumVon,
@@ -58,7 +59,8 @@ export function EinstellungenSeite({ g }: { g: Grunddaten }) {
       <Arbeitsort e={e} heute={heute} />
       <Pausen e={e} />
       <Konto e={e} />
-      <Kategorien kategorien={g.kategorien} />
+      <Kategorien kategorien={g.kategorien} bereich="ticket" />
+      <Kategorien kategorien={g.kategorien} bereich="intern" />
       <Muster e={e} />
 
       <Abschnitt titel="Darstellung">
@@ -271,8 +273,9 @@ function Konto({ e }: { e: Einstellungen }) {
 
 // ------------------------------------------------------------------ Kategorien
 
-function Kategorien({ kategorien }: { kategorien: Kategorie[] }) {
+function Kategorien({ kategorien: alle, bereich }: { kategorien: Kategorie[]; bereich: 'ticket' | 'intern' }) {
   const [neu, setNeu] = useState('');
+  const kategorien = kategorienFuer(alle, bereich);
   const aktive = kategorien.filter((k) => !k.archiviert).sort((a, b) => a.reihenfolge - b.reihenfolge);
   const archiv = kategorien.filter((k) => k.archiviert);
 
@@ -289,12 +292,18 @@ function Kategorien({ kategorien }: { kategorien: Kategorie[] }) {
     const name = neu.trim();
     if (!name) return;
     const max = Math.max(-1, ...kategorien.map((k) => k.reihenfolge));
-    await db.kategorien.put({ id: neueId(), name, reihenfolge: max + 1, archiviert: false });
+    await db.kategorien.put({
+      id: neueId(),
+      name,
+      reihenfolge: max + 1,
+      archiviert: false,
+      ...(bereich === 'intern' ? { bereich: 'intern' as const } : {}),
+    });
     setNeu('');
   };
 
   return (
-    <Abschnitt titel="Kategorien">
+    <Abschnitt titel={bereich === 'intern' ? 'Arten interner Leistung' : 'Kategorien für Tickets'}>
       <ul className="kategorie-liste">
         {aktive.map((k, i) => (
           <li key={k.id}>
@@ -326,7 +335,7 @@ function Kategorien({ kategorien }: { kategorien: Kategorie[] }) {
         <input
           className="eingabe"
           value={neu}
-          placeholder="Neue Kategorie"
+          placeholder={bereich === 'intern' ? 'Neue Art, z. B. Einarbeitung' : 'Neue Kategorie'}
           onChange={(x) => setNeu(x.target.value)}
           onKeyDown={(x) => x.key === 'Enter' && anlegen()}
         />

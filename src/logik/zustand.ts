@@ -1,4 +1,4 @@
-import type { Abschnitt, Ergebnis, Kategorie, Ort, Sitzung, Tag, Ticket } from './typen';
+import type { Abschnitt, Ergebnis, Kategorie, Ort, Sitzung, Tag, TaetigkeitArt, Ticket } from './typen';
 import { aufMinute, datumVon } from './zeit';
 
 /** Die vier Zustände der App (Auftrag Abschnitt 4). */
@@ -43,6 +43,8 @@ export type Aktion =
   | { art: 'feierabend' }
   | {
       art: 'ticketStarten';
+      /** Ticket (Standard) oder interne Leistung; die bekommt eine erzeugte Nummer. */
+      taetigkeit?: TaetigkeitArt;
       nummer: string;
       /** Das Ticket mit dieser Nummer, falls es schon existiert. */
       bestehend?: Ticket;
@@ -51,7 +53,7 @@ export type Aktion =
       /** Arbeitsort, falls dabei eingestempelt wird. */
       ort: Ort;
     }
-  | { art: 'ticketFertig'; ergebnis: Ergebnis };
+  | { art: 'ticketFertig'; ergebnis: Ergebnis | null };
 
 export class NichtErlaubt extends Error {}
 
@@ -148,7 +150,8 @@ export function planeAktion(lage: Lage, aktion: Aktion, jetzt: number, neueId: (
     }
 
     case 'ticketStarten': {
-      const nummer = aktion.nummer.trim();
+      const intern = aktion.taetigkeit === 'intern' || aktion.bestehend?.art === 'intern';
+      const nummer = intern && !aktion.bestehend ? `intern-${neueId()}` : aktion.nummer.trim();
       if (!nummer) throw new NichtErlaubt('Bitte gib eine Ticketnummer ein.');
       if (zustand === 'ticket' && lage.laufendesTicket?.nummer === nummer) return [];
       if (zustand === 'feierabend') einstempeln(aktion.ort);
@@ -162,6 +165,7 @@ export function planeAktion(lage: Lage, aktion: Aktion, jetzt: number, neueId: (
       const basis: Ticket = aktion.bestehend ?? {
         id: neueId(),
         nummer,
+        ...(intern ? { art: 'intern' as const } : {}),
         status: 'offen',
         ergebnis: null,
         erstelltAm: iso(t),

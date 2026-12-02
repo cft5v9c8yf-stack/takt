@@ -25,9 +25,15 @@ export interface Abschnitt {
   ende: string | null;
 }
 
+/** Ticket mit Nummer oder interne Leistung (Besprechung, Schulung …) ohne Nummer. */
+export type TaetigkeitArt = 'ticket' | 'intern';
+
 export interface Ticket {
   id: string;
+  /** Bei interner Leistung eine erzeugte, nicht angezeigte Kennung. */
   nummer: string;
+  /** Fehlt bei älteren Einträgen: dann ein Ticket. */
+  art?: TaetigkeitArt;
   stichwort?: string;
   kategorieId?: string;
   status: TicketStatus;
@@ -46,6 +52,8 @@ export interface Sitzung {
 export interface Kategorie {
   id: string;
   name: string;
+  /** Kategorie für Tickets oder Art einer internen Leistung; fehlt = Ticket. */
+  bereich?: TaetigkeitArt;
   reihenfolge: number;
   archiviert: boolean;
 }

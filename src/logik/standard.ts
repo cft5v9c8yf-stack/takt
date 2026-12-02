@@ -23,5 +23,19 @@ export function standardEinstellungen(heute: string): Einstellungen {
 }
 
 export function standardKategorien(neueId: () => string): Kategorie[] {
-  return ['Bedienung', 'Fehler'].map((name, i) => ({ id: neueId(), name, reihenfolge: i, archiviert: false }));
+  return [
+    ...['Bedienung', 'Fehler'].map((name, i) => ({ id: neueId(), name, reihenfolge: i, archiviert: false })),
+    ...standardLeistungsarten(neueId, 2),
+  ];
+}
+
+/** Arten interner Leistung, die beim ersten Start angelegt werden. */
+export function standardLeistungsarten(neueId: () => string, ab = 0): Kategorie[] {
+  return ['Besprechung', 'Schulung', 'Dokumentation'].map((name, i) => ({
+    id: neueId(),
+    name,
+    reihenfolge: ab + i,
+    archiviert: false,
+    bereich: 'intern' as const,
+  }));
 }

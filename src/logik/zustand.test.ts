@@ -123,6 +123,30 @@ describe('Zustände', () => {
     expect(s.ticket('6666')).toMatchObject({ status: 'ruht', vorPauseAktiv: false });
   });
 
+  it('erfasst interne Leistung ohne Nummer und schließt sie ohne Ergebnis ab', () => {
+    const s = new Speicher();
+    expect(s.tu({ art: 'ticketStarten', taetigkeit: 'intern', nummer: '', kategorieId: 'besprechung', ort: 'buero' }, '09:00')).toBe('ticket');
+    const t = [...s.tickets.values()][0]!;
+    expect(t).toMatchObject({ art: 'intern', kategorieId: 'besprechung', status: 'offen' });
+    expect(t.nummer.startsWith('intern-')).toBe(true);
+    expect(s.tu({ art: 'ticketFertig', ergebnis: null }, '09:45')).toBe('arbeit');
+    expect(s.tickets.get(t.id)).toMatchObject({ status: 'abgeschlossen', ergebnis: null });
+    // Die nächste Besprechung ist ein eigener Eintrag.
+    s.tu({ art: 'ticketStarten', taetigkeit: 'intern', nummer: '', kategorieId: 'besprechung', ort: 'buero' }, '11:00');
+    expect(s.tickets.size).toBe(2);
+  });
+
+  it('lässt eine interne Leistung ruhen und über den Chip fortsetzen', () => {
+    const s = new Speicher();
+    s.tu({ art: 'ticketStarten', taetigkeit: 'intern', nummer: '', kategorieId: 'doku', ort: 'homeoffice' }, '08:00');
+    s.tu({ art: 'ticketStarten', nummer: '48213', ort: 'homeoffice' }, '08:30');
+    const doku = [...s.tickets.values()].find((t) => t.art === 'intern')!;
+    expect(doku.status).toBe('ruht');
+    s.tu({ art: 'ticketStarten', nummer: doku.nummer, bestehend: doku, ort: 'homeoffice' }, '09:00');
+    expect(s.tickets.get(doku.id)!.status).toBe('offen');
+    expect([...s.sitzungen.values()].filter((x) => x.ticketId === doku.id)).toHaveLength(2);
+  });
+
   it('verweigert unpassende Aktionen', () => {
     const s = new Speicher();
     expect(() => s.tu({ art: 'pause' }, '08:00')).toThrow(NichtErlaubt);
