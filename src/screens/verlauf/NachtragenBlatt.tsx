@@ -133,7 +133,7 @@ export function NachtragenBlatt({
             Pause
           </button>
           <button type="button" aria-pressed={art === 'tagestyp'} onClick={() => setArt('tagestyp')}>
-            Urlaub, krank …
+            Urlaub, krank
           </button>
         </div>
 

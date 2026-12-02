@@ -105,7 +105,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         werte={[
           { titel: 'Netto', wert: formatDauer(tag.nettoMs) },
           { titel: 'Pause', wert: formatDauer(tag.pauseMs) },
-          { titel: 'Tickets', wert: String(tagesTickets?.tickets.size ?? 0) },
+          { titel: 'Tickets', wert: String([...(tagesTickets?.tickets.values() ?? [])].filter((t) => t.art !== 'intern').length) },
           ...(tag.zaehlt
             ? [{ titel: 'Saldo', wert: formatSaldo(tag.saldoMs), klasse: tag.ohneEintrag ? '' : saldoKlasse(tag.saldoMs) }]
             : []),

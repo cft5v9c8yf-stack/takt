@@ -140,10 +140,10 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
         )}
         <Tagesvers datum={heute} />
         <div className="motiv">
-          <HenochMotiv breite={260} />
+          <HenochMotiv breite={220} />
         </div>
         <div className="stapel">
-          <div className="umschalter" role="group" aria-label="Arbeitsort">
+          <div className="umschalter klein ort-wahl" role="group" aria-label="Arbeitsort">
             {(['homeoffice', 'buero'] as const).map((o) => (
               <button key={o} type="button" aria-pressed={ort === o} onClick={() => setOrtWahl(o)}>
                 {o === 'homeoffice' ? 'Homeoffice' : 'Büro'}

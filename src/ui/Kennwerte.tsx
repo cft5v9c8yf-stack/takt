@@ -15,7 +15,8 @@ export function Kennwerte({ werte }: { werte: { titel: string; wert: ReactNode; 
   );
 }
 
-/** Saldo in gold, negativ in rubric. */
+/** Saldo in gold, negativ in rubric, genau null neutral. */
 export function saldoKlasse(ms: number): string {
-  return Math.floor(ms / 60000) < 0 ? 'negativ' : 'positiv';
+  const min = Math.floor(ms / 60000);
+  return min < 0 ? 'negativ' : min > 0 ? 'positiv' : '';
 }
