@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jahr, spanne, verteilung } from './auswertung';
+import { jahr, spanne, ticketStatistik, verteilung } from './auswertung';
 import { rohdaten } from './konto';
 import { ab, einst, sitz, um } from './testhilfe';
 import type { Kategorie, Ticket } from './typen';
@@ -66,5 +66,44 @@ describe('Zeiträume', () => {
     expect(j.summe.nettoMs).toBe(8.5 * STD);
     // 1.12. ohne Eintrag (−8:00), 2.12. +0:30, 3.12. heute zählt noch nicht.
     expect(j.summe.saldoMs).toBe(-8 * STD + 30 * MIN);
+  });
+});
+
+describe('Ticket-Kennzahlen im Zeitraum', () => {
+  it('rechnet Erstlösung, Ø je Kategorie und die längsten Tickets', () => {
+    const kat: Kategorie[] = [
+      { id: 'k1', name: 'Bedienung', reihenfolge: 0, archiviert: false },
+      { id: 'k2', name: 'Fehler', reihenfolge: 1, archiviert: false },
+    ];
+    const tk = (id: string, kategorieId: string, ergebnis: Ticket['ergebnis'], status: Ticket['status'] = 'abgeschlossen'): Ticket => ({
+      id, nummer: id, kategorieId, status, ergebnis, erstelltAm: '',
+    });
+    const tickets = new Map([
+      ['a', tk('a', 'k1', 'geloest')],
+      ['b', tk('b', 'k1', 'geloest')],
+      ['c', tk('c', 'k2', 'weitergeleitet')],
+      ['d', tk('d', 'k2', null, 'ruht')],
+      ['i', { ...tk('i', 'k1', null), art: 'intern' as const }],
+    ]);
+    const s = [
+      sitz('a', D, '08:00', '08:20'),
+      sitz('b', D, '08:30', '08:40'),
+      sitz('b', D, '09:00', '09:10'),
+      sitz('c', D, '10:00', '11:00'),
+      sitz('d', D, '11:00', '11:30'),
+      sitz('i', D, '12:00', '13:00'),
+    ];
+    const st = ticketStatistik(s, tickets, kat, um(D, '18:00'));
+    expect(st.abgeschlossen).toBe(3);
+    expect(st.erstloesung).toBeCloseTo(1 / 3); // nur a: gelöst in einer Sitzung
+    expect(st.jeKategorie).toEqual([
+      { name: 'Fehler', anzahl: 2, schnittMs: 45 * MIN },
+      { name: 'Bedienung', anzahl: 2, schnittMs: 20 * MIN },
+    ]);
+    expect(st.laengste.map((x) => [x.nummer, x.sitzungen, x.ms / MIN])).toEqual([
+      ['c', 1, 60],
+      ['d', 1, 30],
+      ['a', 1, 20],
+    ]);
   });
 });

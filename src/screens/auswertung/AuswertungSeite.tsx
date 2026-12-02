@@ -3,7 +3,7 @@ import { useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
 import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten } from '../../daten/hooks';
-import { jahr, spanne, verteilung, type Verteilung, type Zeitraum } from '../../logik/auswertung';
+import { jahr, spanne, ticketStatistik, verteilung, type TicketStatistik, type Verteilung, type Zeitraum } from '../../logik/auswertung';
 import { konto, summe, uebersichten, type Summe } from '../../logik/konto';
 import { sollRegel, type TagesUebersicht } from '../../logik/tag';
 import type { Sitzung, Ticket } from '../../logik/typen';
@@ -62,6 +62,7 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
     return { sitzungen, tickets: new Map(tickets.filter((t): t is Ticket => !!t).map((t) => [t.id, t])) };
   }, [von, bis]);
   const v = taetigkeiten ? verteilung(taetigkeiten.sitzungen, taetigkeiten.tickets, g.kategorien, s.nettoMs, jetzt) : null;
+  const ts = taetigkeiten ? ticketStatistik(taetigkeiten.sitzungen, taetigkeiten.tickets, g.kategorien, jetzt) : null;
 
   const blaettern = (richtung: -1 | 1) => {
     if (art === 'tag') setBezug(plusTage(bezug, richtung));
@@ -130,6 +131,7 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
       {art === 'jahr' && <JahresGrafik jahrZahl={Number(von.slice(0, 4))} roh={roh} kontext={kontext} heute={heute} onMonat={(m) => { setArt('monat'); setBezug(`${m}-01`); }} />}
 
       {v && <Wofuer v={v} />}
+      {ts && ts.laengste.length > 0 && <TicketKarte st={ts} />}
 
       <Kennwerte werte={kennwerte(art, s)} />
 
@@ -238,6 +240,62 @@ function Wofuer({ v }: { v: Verteilung }) {
           {v.ticketMedianMs !== null && v.tickets > 1 ? `, typisch ${formatDauer(v.ticketMedianMs)} je Ticket` : ''}.
         </p>
       )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ Tickets
+
+/** Kennzahlen zu den Tickets: Erstlösung, Ø je Kategorie, die längsten Tickets. */
+function TicketKarte({ st }: { st: TicketStatistik }) {
+  const max = Math.max(...st.jeKategorie.map((k) => k.schnittMs));
+  return (
+    <section className="karte ticket-karte" aria-labelledby="tickets-titel">
+      <h2 id="tickets-titel" className="abschnitt-titel">
+        Tickets
+      </h2>
+      <div className="ticket-zahlen">
+        <p>
+          <span className="zahl gross">{st.abgeschlossen}</span>
+          <span className="neben">abgeschlossen</span>
+        </p>
+        {st.erstloesung !== null && (
+          <p>
+            <span className="zahl gross">{Math.round(st.erstloesung * 100)} %</span>
+            <span className="neben">beim ersten Anlauf gelöst</span>
+          </p>
+        )}
+      </div>
+      {st.jeKategorie.length > 0 && (
+        <>
+          <p className="feld-titel">Durchschnitt je Kategorie</p>
+          <ul className="kat-balken">
+            {st.jeKategorie.map((k, i) => (
+              <li key={k.name}>
+                <span className="kat-name">
+                  {k.name} <span className="neben">· {k.anzahl}</span>
+                </span>
+                <span className="kat-spur" aria-hidden="true">
+                  <span className={i === 0 ? 'laengster' : ''} style={{ width: `${(k.schnittMs / max) * 100}%` }} />
+                </span>
+                <span className="zahl">{formatDauer(k.schnittMs)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="feld-titel">Am längsten</p>
+      <ul className="laengste">
+        {st.laengste.map((t) => (
+          <li key={t.nummer}>
+            <span className="zahl">{t.nummer}</span>
+            <span className="neben">
+              {[t.kategorie, t.sitzungen > 1 ? `${t.sitzungen} Anläufe` : null].filter(Boolean).join(' · ')}
+            </span>
+            <span className="zahl">{formatDauer(t.ms)}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

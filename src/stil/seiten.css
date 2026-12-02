@@ -1199,3 +1199,79 @@ a.knopf {
   padding: 0;
   font-size: 14px;
 }
+
+.ticket-karte {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.ticket-karte p {
+  margin: 0;
+}
+.ticket-zahlen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ticket-zahlen p {
+  display: grid;
+  gap: 2px;
+}
+.ticket-zahlen .gross {
+  font-size: 28px;
+}
+.ticket-zahlen .neben {
+  font-size: 14px;
+}
+.kat-balken,
+.laengste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.kat-balken li {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) 1fr 3.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.kat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kat-spur {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.kat-spur > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.kat-spur > span.laengster {
+  background: var(--sun);
+}
+.kat-balken li > .zahl {
+  text-align: right;
+}
+.laengste li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+}
+.laengste .neben {
+  font-size: 14px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

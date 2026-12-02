@@ -96,3 +96,52 @@ export function spanne(art: Zeitraum, bezug: string): { von: string; bis: string
       return { von: `${bezug.slice(0, 4)}-01-01`, bis: `${bezug.slice(0, 4)}-12-31` };
   }
 }
+
+export interface TicketStatistik {
+  /** Abgeschlossene Tickets im Zeitraum. */
+  abgeschlossen: number;
+  /** Anteil „gelöst“ mit genau einer Sitzung (0…1), null ohne abgeschlossene Tickets. */
+  erstloesung: number | null;
+  jeKategorie: { name: string; anzahl: number; schnittMs: number }[];
+  laengste: { nummer: string; kategorie: string | null; sitzungen: number; ms: number }[];
+}
+
+/** Kennzahlen zu den Tickets eines Zeitraums (ohne interne Leistung), aus den Sitzungen darin. */
+export function ticketStatistik(
+  sitzungen: Sitzung[],
+  tickets: Map<string, Ticket>,
+  kategorien: Kategorie[],
+  jetzt: number,
+): TicketStatistik {
+  const jeTicket = new Map<string, { ms: number; anzahl: number }>();
+  for (const s of sitzungen) {
+    const t = tickets.get(s.ticketId);
+    if (!t || t.art === 'intern') continue;
+    const x = jeTicket.get(t.id) ?? { ms: 0, anzahl: 0 };
+    x.ms += dauer(s, jetzt);
+    x.anzahl += 1;
+    jeTicket.set(t.id, x);
+  }
+  const name = (t: Ticket) => kategorien.find((k) => k.id === t.kategorieId)?.name ?? null;
+  const fertig = [...jeTicket.keys()].map((id) => tickets.get(id)!).filter((t) => t.status === 'abgeschlossen');
+  const erst = fertig.filter((t) => t.ergebnis === 'geloest' && jeTicket.get(t.id)!.anzahl === 1).length;
+  const gruppen = new Map<string, number[]>();
+  for (const [id, x] of jeTicket) {
+    const k = name(tickets.get(id)!) ?? 'Ohne Kategorie';
+    gruppen.set(k, [...(gruppen.get(k) ?? []), x.ms]);
+  }
+  return {
+    abgeschlossen: fertig.length,
+    erstloesung: fertig.length ? erst / fertig.length : null,
+    jeKategorie: [...gruppen]
+      .map(([n, werte]) => ({ name: n, anzahl: werte.length, schnittMs: werte.reduce((a, b) => a + b, 0) / werte.length }))
+      .sort((a, b) => b.schnittMs - a.schnittMs || a.name.localeCompare(b.name)),
+    laengste: [...jeTicket]
+      .map(([id, x]) => {
+        const t = tickets.get(id)!;
+        return { nummer: t.nummer, kategorie: name(t), sitzungen: x.anzahl, ms: x.ms };
+      })
+      .sort((a, b) => b.ms - a.ms)
+      .slice(0, 3),
+  };
+}
