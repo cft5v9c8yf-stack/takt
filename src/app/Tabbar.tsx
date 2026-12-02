@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { href, type Route } from './route';
 import { ReiterAuswertung, ReiterJetzt, ReiterVerlauf } from '../ui/Icons';
 
+// „Jetzt“ in der Mitte, Verlauf links, Auswertung rechts (Andreas, 02.12.2026).
 const reiter = [
-  { seite: 'jetzt', titel: 'Jetzt', Icon: ReiterJetzt },
   { seite: 'verlauf', titel: 'Verlauf', Icon: ReiterVerlauf },
+  { seite: 'jetzt', titel: 'Jetzt', Icon: ReiterJetzt },
   { seite: 'auswertung', titel: 'Auswertung', Icon: ReiterAuswertung },
 ] as const;
 
