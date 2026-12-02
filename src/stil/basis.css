@@ -598,3 +598,10 @@ p a:not([class]) {
     border-color: var(--muted);
   }
 }
+.dauer-eintragen {
+  display: grid;
+  gap: 10px;
+}
+.dauer-eintragen p {
+  margin: 0;
+}

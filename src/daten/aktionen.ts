@@ -3,6 +3,7 @@ import type { Daten } from '../logik/backup';
 import { TABELLEN } from '../logik/backup';
 import { ALTE_LEISTUNGSARTEN, LEISTUNGSARTEN, standardEinstellungen, standardKategorien, standardLeistungsarten } from '../logik/standard';
 import type { Abschnitt, Aenderung, Einstellungen, ObjektArt, Sitzung, Tag, Ticket } from '../logik/typen';
+import { platzFuerLeistung } from '../logik/eintragen';
 import { datumVon } from '../logik/zeit';
 import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, type Tabelle } from '../logik/zustand';
 
@@ -238,4 +239,46 @@ export async function ersetzeAlleDaten(daten: Daten, db: StundenbuchDB = standar
       await tab.bulkPut(daten[t] as unknown[]);
     }
   });
+}
+
+// ------------------------------------------------------------------ Leistung mit Dauer eintragen
+
+/**
+ * Trägt eine interne Leistung mit fester Dauer ein, statt sie zu stoppen: Sie liegt so spät wie
+ * möglich in der heutigen Arbeitszeit, vor einem laufenden Ticket. Weil sie nachgetragen ist,
+ * steht sie im Änderungsprotokoll. Gibt einen Satz zurück, wenn kein Platz da ist.
+ */
+export async function leistungEintragen(
+  eintrag: { kategorieId: string | null; stichwort: string; minuten: number },
+  jetzt = Date.now(),
+  db: StundenbuchDB = standardDb,
+): Promise<string | null> {
+  const heute = datumVon(jetzt);
+  const abschnitte = await db.abschnitte.where('datum').equals(heute).toArray();
+  if (!abschnitte.some((a) => a.art === 'arbeit')) return 'Du hast heute noch nicht angefangen. Beginne erst die Arbeit, dann kannst du eine Dauer eintragen.';
+  const von = new Date(Math.min(...abschnitte.map((a) => Date.parse(a.start)))).toISOString();
+  const sitzungen = await db.sitzungen.where('start').aboveOrEqual(von).toArray();
+  const platz = platzFuerLeistung(eintrag.minuten, abschnitte, sitzungen, jetzt);
+  if (!platz) return 'So viel Arbeitszeit ohne Ticket ist heute nicht frei. Trag eine kürzere Dauer ein.';
+  const stichwort = eintrag.stichwort.trim();
+  const ticket: Ticket = {
+    id: neueId(),
+    nummer: `intern-${neueId()}`,
+    art: 'intern',
+    ...(eintrag.kategorieId ? { kategorieId: eintrag.kategorieId } : {}),
+    ...(stichwort ? { stichwort } : {}),
+    status: 'abgeschlossen',
+    ergebnis: null,
+    erstelltAm: new Date(jetzt).toISOString(),
+  };
+  const sitzung: Sitzung = { id: neueId(), ticketId: ticket.id, start: new Date(platz.start).toISOString(), ende: new Date(platz.ende).toISOString() };
+  await korrigiere(
+    [
+      { objekt: 'Ticket', neu: ticket },
+      { objekt: 'Sitzung', neu: sitzung },
+    ],
+    jetzt,
+    db,
+  );
+  return null;
 }

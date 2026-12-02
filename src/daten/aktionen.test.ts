@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StundenbuchDB } from './db';
-import { alleDaten, ersetzeAlleDaten, feierabendNachtragen, initialisiere, korrigiere, rueckgaengig, stempeln } from './aktionen';
+import { alleDaten, ersetzeAlleDaten, feierabendNachtragen, initialisiere, korrigiere, leistungEintragen, rueckgaengig, stempeln } from './aktionen';
 import { erstelleBackup, pruefeBackup } from '../logik/backup';
 import { iso, um } from '../logik/testhilfe';
 
@@ -63,6 +63,19 @@ describe('Datenbank', () => {
   it('zieht den Kontostart beim Öffnen nach, solange nichts eingetragen ist', async () => {
     await initialisiere(um('2026-12-03', '06:00'), db);
     expect((await db.einstellungen.get('standard'))?.kontoStart).toBe('2026-12-03');
+  });
+
+  it('trägt eine interne Leistung mit Dauer vor dem laufenden Ticket ein, mit Protokoll', async () => {
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: 'Runde', minuten: 30 }, um(D, '07:00'), db)).toMatch(/noch nicht angefangen/);
+    await stempeln({ art: 'beginnen', ort: 'homeoffice' }, um(D, '08:00'), db);
+    await stempeln({ art: 'ticketStarten', nummer: '4711', ort: 'homeoffice' }, um(D, '09:50'), db);
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: 'Runde', minuten: 30 }, um(D, '10:00'), db)).toBeNull();
+    const t = (await db.tickets.toArray()).find((x) => x.art === 'intern')!;
+    expect(t).toMatchObject({ status: 'abgeschlossen', kategorieId: 'k', stichwort: 'Runde' });
+    const s = await db.sitzungen.where('ticketId').equals(t.id).first();
+    expect([s!.start, s!.ende]).toEqual([iso(D, '09:20'), iso(D, '09:50')]);
+    expect(await db.aenderungen.count()).toBeGreaterThan(0);
+    expect(await leistungEintragen({ kategorieId: null, stichwort: '', minuten: 120 }, um(D, '10:00'), db)).toMatch(/nicht frei/);
   });
 
   it('stempelt einen Tag ohne Protokolleinträge', async () => {

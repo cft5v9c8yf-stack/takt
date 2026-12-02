@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { istTouch } from '../../app/zwischenablage';
 import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten, type TicketLage } from '../../daten/hooks';
+import { leseDauer } from '../../logik/eintragen';
 import { kategorienFuer, leistungsartenSortiert, umbruchName } from '../../logik/taetigkeit';
 import { nummerAusText, passtMuster, ticketZeit } from '../../logik/tickets';
 import type { TaetigkeitArt } from '../../logik/typen';
@@ -20,6 +21,7 @@ export function NeuesTicketBlatt({
   start = 'ticket',
   onSchliessen,
   onStarten,
+  onEintragen,
 }: {
   g: Grunddaten;
   lage: TicketLage;
@@ -28,6 +30,8 @@ export function NeuesTicketBlatt({
   start?: TaetigkeitArt;
   onSchliessen: () => void;
   onStarten: (art: TaetigkeitArt, nummer: string, kategorieId: string | null, stichwort: string) => void;
+  /** Interne Leistung mit fester Dauer eintragen; gibt einen Satz zurück, wenn es nicht geht. */
+  onEintragen: (kategorieId: string | null, stichwort: string, minuten: number) => Promise<string | null>;
 }) {
   const jetzt = useUhr();
   const [art, setArt] = useState<TaetigkeitArt>(start);
@@ -42,6 +46,10 @@ export function NeuesTicketBlatt({
   const [mitStichwort, setMitStichwort] = useState(false);
   const [vorschlag, setVorschlag] = useState<string | null>(null);
   const [touch] = useState(istTouch);
+  // Interne Leistung: jetzt starten oder eine Dauer eintragen.
+  const [mitDauer, setMitDauer] = useState(false);
+  const [dauerRoh, setDauerRoh] = useState('');
+  const [fehler, setFehler] = useState<string | null>(null);
   const muster = g.einst.ticketMuster;
 
   useEffect(() => {
@@ -82,7 +90,15 @@ export function NeuesTicketBlatt({
     (k) => !k.archiviert || k.id === auswahl,
   );
 
-  const starten = () => {
+  const eintragen = intern && mitDauer;
+  const minuten = leseDauer(dauerRoh);
+
+  const starten = async () => {
+    if (eintragen) {
+      if (minuten === null) return;
+      setFehler(await onEintragen(auswahl, stichwort, minuten));
+      return;
+    }
     if (gueltig && !laeuftSchon) onStarten(art, n, auswahl, stichwort);
   };
 
@@ -174,11 +190,77 @@ export function NeuesTicketBlatt({
           </button>
         )}
 
-        <button type="button" className="knopf knopf-haupt" disabled={!gueltig || laeuftSchon} onClick={starten}>
-          <span className={intern ? 'punkt punkt-intern' : 'punkt'} aria-hidden="true" />
-          {intern ? 'Interne Leistung starten' : 'Ticket starten'}
-        </button>
+        {intern && (
+          <div className="umschalter" role="group" aria-label="Starten oder Dauer eintragen">
+            <button type="button" aria-pressed={!mitDauer} onClick={() => setMitDauer(false)}>
+              Jetzt starten
+            </button>
+            <button type="button" aria-pressed={mitDauer} onClick={() => setMitDauer(true)}>
+              Dauer eintragen
+            </button>
+          </div>
+        )}
+
+        {eintragen && (
+          <div className="dauer-eintragen">
+            <label className="feld">
+              <span>Wie lange?</span>
+              <input
+                className="eingabe zahl"
+                inputMode="decimal"
+                autoComplete="off"
+                value={dauerRoh}
+                onChange={(e) => {
+                  setDauerRoh(e.target.value);
+                  setFehler(null);
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && starten()}
+                placeholder="Minuten, z. B. 30 oder 1:15"
+                aria-invalid={dauerRoh.trim() !== '' && minuten === null}
+              />
+            </label>
+            <div className="chips umbrechend" role="group" aria-label="Schnell wählen">
+              {[15, 30, 45, 60].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="chip"
+                  aria-pressed={minuten === m}
+                  onClick={() => {
+                    setDauerRoh(String(m));
+                    setFehler(null);
+                  }}
+                >
+                  {m < 60 ? `${m} Min.` : '1 Std.'}
+                </button>
+              ))}
+            </div>
+            <p className="neben klein">Die Zeit endet jetzt oder vor dem Ticket, das gerade läuft.</p>
+          </div>
+        )}
+        {fehler && <p className="fehler">{fehler}</p>}
+
+        {eintragen ? (
+          <button type="button" className="knopf knopf-haupt" disabled={minuten === null} onClick={starten}>
+            <span className="punkt punkt-intern" aria-hidden="true" />
+            {minuten === null ? 'Dauer eintragen' : `${dauerText(minuten)} eintragen`}
+          </button>
+        ) : (
+          <button type="button" className="knopf knopf-haupt" disabled={!gueltig || laeuftSchon} onClick={starten}>
+            <span className={intern ? 'punkt punkt-intern' : 'punkt'} aria-hidden="true" />
+            {intern ? 'Interne Leistung starten' : 'Ticket starten'}
+          </button>
+        )}
       </div>
     </Blatt>
   );
+}
+
+/** „30 Minuten“, „1 Stunde“, „1 Stunde 15 Minuten“ */
+function dauerText(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  const stunden = h === 0 ? '' : h === 1 ? '1 Stunde' : `${h} Stunden`;
+  const minuten = m === 0 ? '' : m === 1 ? '1 Minute' : `${m} Minuten`;
+  return [stunden, minuten].filter(Boolean).join(' ');
 }

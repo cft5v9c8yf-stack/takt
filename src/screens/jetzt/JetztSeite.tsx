@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { backupSichern } from '../../app/backup';
 import { InstallHinweis } from '../../app/InstallHinweis';
 import { useStempel } from '../../app/Stempel';
-import { speichereEinstellungen } from '../../daten/aktionen';
+import { leistungEintragen, speichereEinstellungen } from '../../daten/aktionen';
 import { backupFaellig } from '../../logik/einstellungen';
 import { versFuer } from '../../inhalt/verse';
 import { leseZwischenablage } from '../../app/zwischenablage';
@@ -38,7 +38,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const jetzt = useUhr();
   const { heute, roh, kontext, offenerAbschnitt } = useRechnung(g, jetzt);
   const tickets = useTicketLage();
-  const { ausfuehren } = useStempel();
+  const { ausfuehren, melden } = useStempel();
   const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig'>(null);
   // Die Wahl gilt nur für den Tag, an dem sie getroffen wurde (die App kann über Nacht offen bleiben).
   const [ortWahlTag, setOrtWahlTag] = useState<{ datum: string; ort: Ort } | null>(null);
@@ -140,6 +140,19 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
               startText(art, nummer, kategorieId),
             );
             if (ok) setBlatt(null);
+          }}
+          onEintragen={async (kategorieId, stichwort, minuten) => {
+            try {
+              const nein = await leistungEintragen({ kategorieId, stichwort, minuten });
+              if (nein) return nein;
+            } catch (e) {
+              console.error(e);
+              return 'Das ließ sich nicht speichern.';
+            }
+            const name = g.kategorien.find((k) => k.id === kategorieId)?.name ?? 'Interne Leistung';
+            melden(`${name} mit ${dauerText(minuten * 60000)} eingetragen.`);
+            setBlatt(null);
+            return null;
           }}
         />
       )}
