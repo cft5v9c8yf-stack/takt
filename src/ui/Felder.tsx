@@ -1,5 +1,5 @@
 import { useEffect, useState, type InputHTMLAttributes } from 'react';
-import { datumAnzeige, datumText, leseDatum, leseZeit, zeitAnzeige } from '../logik/eingabe';
+import { datumAnzeige, datumFertig, datumText, leseDatum, leseZeit, loescheUeberTrenner, zeitAnzeige } from '../logik/eingabe';
 import { datumVon } from '../logik/zeit';
 
 type Rest = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'min' | 'max'>;
@@ -16,6 +16,7 @@ function TextFeld({
   zuText,
   platzhalter,
   art,
+  fertig = () => true,
   ...rest
 }: Rest & {
   wert: string;
@@ -25,6 +26,8 @@ function TextFeld({
   zuText: (w: string) => string;
   platzhalter: string;
   art: 'zeit' | 'datum';
+  /** Darf die App schon während des Tippens mit dem Wert rechnen? Sonst erst beim Verlassen. */
+  fertig?: (text: string) => boolean;
 }) {
   const [text, setText] = useState(zuText(wert));
   // Beim Antippen wird das Feld leer, der bisherige Wert steht grau dahinter. So tippst du einfach
@@ -50,17 +53,22 @@ function TextFeld({
         setText('');
       }}
       onChange={(e) => {
-        const t = anzeige(e.target.value);
+        const roh = loescheUeberTrenner(text, e.target.value, e.target.selectionStart ?? e.target.value.length);
+        const t = anzeige(roh);
         setText(t);
-        onWert(lese(t) ?? '');
+        // Halbe Eingaben („23.1“) zählen noch nicht, sonst springt das Blatt beim Tippen.
+        const w = lese(t);
+        if (w && fertig(t)) onWert(w);
       }}
       onBlur={() => {
         const w = lese(text);
-        if (w) setText(zuText(w));
-        else if (text === '' && vorher !== null) {
+        if (w) {
+          setText(zuText(w));
+          onWert(w);
+        } else if (text === '' && vorher !== null) {
           setText(vorher);
           onWert(lese(vorher) ?? '');
-        }
+        } else onWert('');
         setVorher(null);
       }}
     />
@@ -85,6 +93,7 @@ export function DatumFeld({ value, onChange, ...rest }: Rest & { value: string; 
       zuText={datumText}
       platzhalter="tt.mm.jjjj"
       art="datum"
+      fertig={datumFertig}
     />
   );
 }

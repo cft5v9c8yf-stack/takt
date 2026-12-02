@@ -72,8 +72,9 @@ export function NachtragenBlatt({
   const [fehler, setFehler] = useState<string | null>(null);
 
   const zeitraum = art === 'tagestyp' && (wahl === 'urlaub' || wahl === 'krank');
-  const frueheste = zeitraum && bis < datum ? bis : datum;
-  const vorKonto = art !== 'pause' && frueheste < g.einst.kontoStart;
+  // Nur fertig eingegebene Daten zählen; solange getippt wird, erscheint die Frage nicht.
+  const frueheste = zeitraum && bis && bis < datum ? bis : datum;
+  const vorKonto = art !== 'pause' && frueheste !== '' && frueheste < g.einst.kontoStart;
 
   const speichern = async () => {
     setFehler(null);

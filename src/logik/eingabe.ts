@@ -37,10 +37,15 @@ export function leseZeit(roh: string): string | null {
   return `${zwei(h)}:${zwei(m)}`;
 }
 
-/** Anzeige eines Datums während des Tippens. */
+/**
+ * Anzeige eines Datums während des Tippens. Die Punkte setzt immer die App: Gezählt werden nur
+ * die Ziffern, ein selbst getippter Punkt nach einer einzelnen Ziffer ergänzt die Null
+ * („1.1.27“ → „01.01.27“). So bleibt das Feld richtig, auch wenn ein Punkt gelöscht wird.
+ */
 export function datumAnzeige(roh: string): string {
-  if (roh.includes('.')) return roh.replace(/[^\d.]/g, '').slice(0, 10);
-  const z = nurZiffern(roh).slice(0, 8);
+  const teile = roh.replace(/[^\d.]/g, '').split('.');
+  const ziffern = teile.map((t, i) => (i < teile.length - 1 && t.length === 1 ? `0${t}` : t)).join('');
+  const z = ziffern.slice(0, 8);
   if (z.length <= 2) return z;
   if (z.length <= 4) return `${z.slice(0, 2)}.${z.slice(2)}`;
   return `${z.slice(0, 2)}.${z.slice(2, 4)}.${z.slice(4)}`;
@@ -51,29 +56,30 @@ export function datumAnzeige(roh: string): string {
  * zweistellige Jahre zählen ab 2000.
  */
 export function leseDatum(roh: string, heute: string): string | null {
-  const text = roh.trim();
-  if (!text) return null;
-  let t: string;
-  let m: string;
-  let j: string;
-  if (text.includes('.')) {
-    const teile = text.split('.');
-    if (teile.length < 2 || teile.length > 3) return null;
-    t = teile[0]!;
-    m = teile[1]!;
-    j = teile[2] ?? '';
-    if (!/^\d{1,2}$/.test(t) || !/^\d{1,2}$/.test(m) || !/^(\d{2}|\d{4})?$/.test(j)) return null;
-  } else {
-    const z = nurZiffern(text);
-    if (z.length !== text.length || ![4, 6, 8].includes(z.length)) return null;
-    [t, m, j] = [z.slice(0, 2), z.slice(2, 4), z.slice(4)];
-  }
+  // Dieselbe Lesart wie die Anzeige: nur die Ziffern zählen.
+  const z = nurZiffern(datumAnzeige(roh));
+  if (![4, 6, 8].includes(z.length)) return null;
+  const [t, m, j] = [z.slice(0, 2), z.slice(2, 4), z.slice(4)];
   const jahr = j === '' ? Number(heute.slice(0, 4)) : j.length === 2 ? 2000 + Number(j) : Number(j);
   const monat = Number(m);
   const tag = Number(t);
   const d = new Date(Date.UTC(jahr, monat - 1, tag));
   if (monat < 1 || monat > 12 || d.getUTCDate() !== tag || d.getUTCMonth() !== monat - 1) return null;
   return `${jahr}-${zwei(monat)}-${zwei(tag)}`;
+}
+
+/** Ist das Datum fertig getippt (mit vierstelligem Jahr)? Vorher rechnet die App noch nicht damit. */
+export function datumFertig(roh: string): boolean {
+  return nurZiffern(datumAnzeige(roh)).length === 8;
+}
+
+/**
+ * Wurde beim Löschen nur ein Doppelpunkt oder Punkt entfernt, den die App gleich wieder setzen
+ * würde, löscht die Rücktaste stattdessen die Ziffer davor. Sonst bliebe sie wirkungslos.
+ */
+export function loescheUeberTrenner(vorher: string, neu: string, cursor: number): string {
+  if (neu.length >= vorher.length || nurZiffern(neu) !== nurZiffern(vorher)) return neu;
+  return neu.slice(0, Math.max(0, cursor - 1)) + neu.slice(cursor);
 }
 
 /** „2026-12-24“ → „24.12.2026“ */
