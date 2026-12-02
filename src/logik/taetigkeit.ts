@@ -19,3 +19,11 @@ export function chipName(t: Ticket, kategorien: Kategorie[]): string {
   const art = taetigkeitName(t, kategorien);
   return t.stichwort ? `${art}: ${t.stichwort}` : art;
 }
+
+/** Arten interner Leistung zum Auswählen: nach dem Alphabet, damit man sie schnell findet. */
+export function leistungsartenSortiert(kategorien: Kategorie[]): Kategorie[] {
+  return kategorienFuer(kategorien, 'intern').sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/** Langer Name mit erlaubtem Umbruch nach dem Schrägstrich („Softwareeinführung/​Key-User“). */
+export const umbruchName = (name: string) => name.replace(/\//g, '/\u200b');

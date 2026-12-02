@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { istTouch } from '../../app/zwischenablage';
 import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten, type TicketLage } from '../../daten/hooks';
-import { kategorienFuer } from '../../logik/taetigkeit';
+import { kategorienFuer, leistungsartenSortiert, umbruchName } from '../../logik/taetigkeit';
 import { nummerAusText, passtMuster, ticketZeit } from '../../logik/tickets';
 import type { TaetigkeitArt } from '../../logik/typen';
 import { formatDauer } from '../../logik/zeit';
@@ -78,7 +78,9 @@ export function NeuesTicketBlatt({
   const gueltig = intern || (n.length > 0 && passtMuster(n, muster));
   const laeuftSchon = !intern && lage.laufendesTicket?.nummer === n;
   const auswahl = intern ? leistungsartId : kategorieId;
-  const kategorien = kategorienFuer(g.kategorien, art).filter((k) => !k.archiviert || k.id === auswahl);
+  const kategorien = (intern ? leistungsartenSortiert(g.kategorien) : kategorienFuer(g.kategorien, art)).filter(
+    (k) => !k.archiviert || k.id === auswahl,
+  );
 
   const starten = () => {
     if (gueltig && !laeuftSchon) onStarten(art, n, auswahl, stichwort);
@@ -135,18 +137,18 @@ export function NeuesTicketBlatt({
         {kategorien.length > 0 && (
           <div>
             <p className="abschnitt-titel">{intern ? 'Was machst du?' : 'Kategorie'}</p>
-            <div className={intern ? 'chips umbrechend' : 'chips'} role="group" aria-label={intern ? 'Art der Leistung' : 'Kategorie'}>
+            <div className={intern ? 'wahl-raster' : 'chips'} role="group" aria-label={intern ? 'Art der Leistung' : 'Kategorie'}>
               {kategorien.map((k) => (
                 <button
                   key={k.id}
                   type="button"
-                  className="chip"
+                  className={intern ? 'wahl' : 'chip'}
                   aria-pressed={auswahl === k.id}
                   onClick={() =>
                     intern ? setLeistungsartId(k.id) : setKategorieId(kategorieId === k.id ? null : k.id)
                   }
                 >
-                  {k.name}
+                  {intern ? umbruchName(k.name) : k.name}
                 </button>
               ))}
             </div>

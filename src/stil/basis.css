@@ -563,3 +563,38 @@ p a:not([class]) {
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
+
+/* Auswahl mit langen Namen (Arten interner Leistung): gleich große Kacheln in zwei Spalten */
+.wahl-raster {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.wahl {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--radius-knopf);
+  border: 1.5px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+.wahl[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (hover: hover) {
+  .wahl:hover:not([aria-pressed='true']) {
+    border-color: var(--muted);
+  }
+}

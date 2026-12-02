@@ -8,7 +8,7 @@ import type { Abschnitt, Ergebnis, Sitzung, Ticket } from '../../logik/typen';
 import type { AblaufEintrag } from '../../logik/verlauf';
 import { datumVon, formatDauer, uhrzeitFeld, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
-import { istIntern, kategorienFuer, taetigkeitName } from '../../logik/taetigkeit';
+import { istIntern, kategorienFuer, leistungsartenSortiert, umbruchName, taetigkeitName } from '../../logik/taetigkeit';
 import { ZeitFeld } from '../../ui/Felder';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -172,18 +172,18 @@ export function BearbeitenBlatt({
             )}
             <div>
               <p className="abschnitt-titel">{intern ? 'Art der Leistung' : 'Kategorie'}</p>
-              <div className="chips umbrechend" role="group" aria-label={intern ? 'Art der Leistung' : 'Kategorie'}>
-                {kategorienFuer(g.kategorien, intern ? 'intern' : 'ticket')
+              <div className={intern ? 'wahl-raster' : 'chips umbrechend'} role="group" aria-label={intern ? 'Art der Leistung' : 'Kategorie'}>
+                {(intern ? leistungsartenSortiert(g.kategorien) : kategorienFuer(g.kategorien, 'ticket'))
                   .filter((k) => !k.archiviert || k.id === kategorieId)
                   .map((k) => (
                     <button
                       key={k.id}
                       type="button"
-                      className="chip"
+                      className={intern ? 'wahl' : 'chip'}
                       aria-pressed={kategorieId === k.id}
                       onClick={() => setKategorieId(kategorieId === k.id ? null : k.id)}
                     >
-                      {k.name}
+                      {intern ? umbruchName(k.name) : k.name}
                     </button>
                   ))}
               </div>
