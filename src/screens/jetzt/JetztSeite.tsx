@@ -32,6 +32,7 @@ import { OrtUmschalter } from '../../ui/OrtUmschalter';
 import { NeuesTicketBlatt } from './NeuesTicketBlatt';
 import { TicketFertigBlatt } from './TicketFertigBlatt';
 import { VergessenBlatt } from './VergessenBlatt';
+import { HeuteListe } from './HeuteListe';
 
 export function JetztSeite({ g }: { g: Grunddaten }) {
   const jetzt = useUhr();
@@ -327,6 +328,8 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       </section>
 
       {zustand !== 'pause' && <RuhendeTickets lage={tickets} jetzt={jetzt} ort={ort} kategorien={g.kategorien} />}
+
+      <HeuteListe g={g} datum={arbeitstag} abschnitte={roh.abschnitteNachTag.get(arbeitstag) ?? []} jetzt={jetzt} />
 
       <div className="feierabend-zeile">
         <button

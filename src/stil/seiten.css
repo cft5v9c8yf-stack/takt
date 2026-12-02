@@ -1187,3 +1187,15 @@ a.knopf {
 .ziffernblock {
   gap: 6px;
 }
+
+.heute-liste {
+  margin-top: 24px;
+}
+.heute-liste .ablauf-liste {
+  margin-top: 8px;
+}
+.klein-link {
+  min-height: 32px;
+  padding: 0;
+  font-size: 14px;
+}
