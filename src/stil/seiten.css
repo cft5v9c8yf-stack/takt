@@ -1000,3 +1000,183 @@ a.knopf {
   align-items: center;
   gap: 10px;
 }
+
+/* ------------------------------------------------------------ Auswertung: Zeiträume */
+
+.zeitraum-wahl {
+  margin-bottom: 16px;
+}
+.saldo-marke {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--sheet);
+  font-size: 18px;
+}
+.leer-hinweis {
+  margin: 18px 0;
+  text-align: center;
+}
+.nachweis-link {
+  margin: 4px 0 18px;
+}
+
+.wofuer {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.wofuer-balken {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--rule);
+}
+.wofuer-balken span {
+  flex-basis: 0;
+}
+.wf-ticket {
+  background: var(--sun);
+}
+.wf-intern {
+  background: var(--intern);
+}
+.wf-sonstiges {
+  background: var(--accent);
+}
+.wofuer-liste,
+.wofuer-unterliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.wofuer-liste li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 3.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.wofuer-liste li > :nth-child(4) {
+  text-align: right;
+  font-size: 14px;
+}
+.wf-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.wofuer-unterliste {
+  padding: 8px 0 0 22px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+.wofuer-unterliste li {
+  display: flex;
+  justify-content: space-between;
+  padding-right: calc(3.2em + 10px);
+}
+.wofuer-tickets {
+  margin: 0 !important;
+}
+
+.kalender {
+  margin: 14px 0 6px;
+}
+.kalender-kopf,
+.kalender-raster {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.kalender-kopf span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.kalender-tag {
+  display: grid;
+  align-content: space-between;
+  min-height: 52px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.k-nr {
+  font-size: 12px;
+  color: var(--muted);
+}
+.k-wert {
+  font-size: 14px;
+  text-align: right;
+}
+.kalender-tag.k-ueber {
+  background: var(--gold-zart);
+}
+.kalender-tag.k-unter {
+  background: var(--rubric-zart);
+}
+.kalender-tag.k-abwesend,
+.kalender-tag.k-offen {
+  background: var(--sheet);
+}
+.kalender-tag.k-leer {
+  border: 1px dashed var(--rule);
+}
+.kalender-tag.heute .k-nr {
+  color: var(--gold);
+  font-weight: 600;
+}
+.lg-ueber {
+  background: var(--gold-zart);
+  border: 1px solid var(--rule);
+}
+.lg-unter {
+  background: var(--rubric-zart);
+  border: 1px solid var(--rule);
+}
+
+.saeulen.jahr .saeulen-flaeche {
+  gap: 6px;
+}
+.saeulen.jahr .saeule-spalte {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.saeulen.jahr .saeule {
+  max-width: 22px;
+  border-radius: 4px 4px 0 0;
+}
+.soll-strich {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  margin-left: -13px;
+  height: 2px;
+  background: var(--rubric);
+  z-index: 2;
+}
+.lg-soll-strich {
+  width: 14px !important;
+  height: 2px !important;
+  background: var(--rubric);
+}
+.saeulen.jahr .saeulen-tage {
+  gap: 6px;
+}
+
+.seite > .kennwerte {
+  margin-bottom: 18px;
+}

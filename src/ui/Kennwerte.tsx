@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 /** Zeile mit zwei bis vier Kennwerten: kleine Beschriftung, Zahl darunter. */
 export function Kennwerte({ werte }: { werte: { titel: string; wert: ReactNode; klasse?: string }[] }) {
   return (
-    <dl className="kennwerte" style={{ gridTemplateColumns: `repeat(${werte.length}, 1fr)` }}>
+    // Bis vier Werte in einer Reihe, mehr in Reihen zu dreien.
+    <dl className="kennwerte" style={{ gridTemplateColumns: `repeat(${werte.length <= 4 ? werte.length : 3}, 1fr)` }}>
       {werte.map((w) => (
         <div key={w.titel}>
           <dt>{w.titel}</dt>
