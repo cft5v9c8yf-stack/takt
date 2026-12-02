@@ -78,26 +78,67 @@ export interface TagesSoll {
   feiertagName: string | null;
   /** Arbeitstag laut Regel (Mo–Fr), unabhängig von Urlaub oder Feiertag. */
   arbeitstag: boolean;
+  /** Halber Tag frei vom Arbeitgeber (24.12., 31.12.). */
+  halbFrei: boolean;
+  /** Verbrauchte Urlaubstage an diesem Tag: 0, ½ oder 1. */
+  urlaubTage: number;
 }
+
+const HALBTAG_NAME: Record<string, string> = { '12-24': 'Heiligabend', '12-31': 'Silvester' };
 
 /**
  * Soll eines Tages (7.1): Tagessoll an Arbeitstagen mit Typ „arbeit“ oder „gleitzeit“;
  * 0 an freien Tagen, bei Urlaub, krank und an Feiertagen (die gelten als erfüllt).
  * Feiertage NRW haben immer Soll 0; Arbeit an einem Feiertag ist Mehrarbeit.
  */
-export function tagesSoll(datum: string, tag: Tag | undefined, einst: Pick<Einstellungen, 'sollRegeln'>): TagesSoll {
+export function tagesSoll(
+  datum: string,
+  tag: Tag | undefined,
+  einst: Pick<Einstellungen, 'sollRegeln'> & { halbeFreieTage?: string[] },
+): TagesSoll {
   const regel = sollRegel(datum, einst.sollRegeln);
   const arbeitstag = regel.arbeitstage.includes(wochentag(datum));
   const name = feiertag(datum);
   const voll = arbeitstag ? regel.tagessollMin * MIN : 0;
+  // Halber Tag frei vom Arbeitgeber: das Soll ist dort nur halb.
+  const halbFrei = arbeitstag && !name && (einst.halbeFreieTage ?? ['12-24', '12-31']).includes(datum.slice(5));
+  const basis = halbFrei ? voll / 2 : voll;
+  const halbName = halbFrei ? (HALBTAG_NAME[datum.slice(5)] ?? null) : null;
+  const ergebnis = (typ: EffektiverTyp, sollMs: number, urlaubTage = 0, feiertagName: string | null = halbName) => ({
+    typ,
+    sollMs,
+    feiertagName,
+    arbeitstag,
+    halbFrei,
+    urlaubTage,
+  });
   const explizit = tag?.typ;
-  if (explizit === 'urlaub' || explizit === 'krank' || explizit === 'feiertag') {
-    return { typ: explizit, sollMs: 0, feiertagName: name, arbeitstag };
+  if (explizit === 'urlaub') {
+    // An einem geschenkten halben Tag ist der Rest ein halber Urlaubstag; sonst ganz oder halb.
+    if (!arbeitstag || name) return ergebnis('urlaub', 0, 0, name);
+    if (halbFrei) return ergebnis('urlaub', 0, 0.5);
+    return tag?.halb ? ergebnis('urlaub', voll / 2, 0.5) : ergebnis('urlaub', 0, 1);
   }
-  if (name) return { typ: 'feiertag', sollMs: 0, feiertagName: name, arbeitstag };
-  if (explizit === 'gleitzeit') return { typ: 'gleitzeit', sollMs: voll, feiertagName: null, arbeitstag };
-  if (!arbeitstag) return { typ: 'frei', sollMs: 0, feiertagName: null, arbeitstag };
-  return { typ: 'arbeit', sollMs: voll, feiertagName: null, arbeitstag };
+  if (explizit === 'krank' || explizit === 'feiertag') return ergebnis(explizit, 0, 0, name ?? halbName);
+  if (name) return ergebnis('feiertag', 0, 0, name);
+  if (explizit === 'gleitzeit') return ergebnis('gleitzeit', basis);
+  if (!arbeitstag) return ergebnis('frei', 0, 0, null);
+  return ergebnis('arbeit', basis);
+}
+
+/**
+ * Wie der Tag heißt, ohne Ort: „Urlaub“, „½ Urlaub“, „Heiligabend, halber Tag frei“,
+ * „Neujahr“. Leer bei einem normalen Arbeitstag oder freien Tag.
+ */
+export function tagesArtText(t: TagesSoll): string {
+  if (t.typ === 'feiertag') return t.feiertagName ?? 'Feiertag';
+  if (t.typ === 'urlaub') return t.urlaubTage === 0.5 && !t.halbFrei ? '½ Urlaub' : 'Urlaub';
+  if (t.typ === 'arbeit' || t.typ === 'gleitzeit') {
+    const halb = t.halbFrei ? `${t.feiertagName ?? 'Halber Tag'}, halber Tag frei` : '';
+    if (t.typ === 'gleitzeit') return [TYP_TEXT.gleitzeit, halb].filter(Boolean).join(' · ');
+    return halb;
+  }
+  return t.typ === 'frei' ? '' : TYP_TEXT[t.typ];
 }
 
 // ------------------------------------------------------------------ Tagesübersicht
@@ -114,7 +155,7 @@ export interface TagesUebersicht extends TagesZeiten, TagesSoll {
 }
 
 export interface Kontext {
-  einst: Pick<Einstellungen, 'sollRegeln' | 'kontoStart'>;
+  einst: Pick<Einstellungen, 'sollRegeln' | 'kontoStart' | 'halbeFreieTage'>;
   jetzt: number;
   heute: string;
 }

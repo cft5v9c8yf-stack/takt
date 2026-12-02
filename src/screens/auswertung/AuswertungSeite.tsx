@@ -5,11 +5,12 @@ import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten } from '../../daten/hooks';
 import { jahr, spanne, ticketStatistik, verteilung, type TicketStatistik, type Verteilung, type Zeitraum } from '../../logik/auswertung';
 import { konto, summe, uebersichten, type Summe } from '../../logik/konto';
-import { sollRegel, type TagesUebersicht } from '../../logik/tag';
+import { sollRegel, tagesArtText, type TagesUebersicht } from '../../logik/tag';
 import type { Sitzung, Ticket } from '../../logik/typen';
 import {
   formatDauer,
   formatSaldo,
+  formatTage,
   kalenderwoche,
   kickerDatum,
   langesDatum,
@@ -27,7 +28,9 @@ import {
 } from '../../logik/zeit';
 import { IconPfeilLinks, IconPfeilRechts } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
+import { NachtragenBlatt, type NachtragArt } from '../verlauf/NachtragenBlatt';
 import { Zeitleiste } from '../verlauf/Zeitleiste';
+import { KalenderTagBlatt } from './KalenderTagBlatt';
 
 const ZEITRAEUME: [Zeitraum, string][] = [
   ['tag', 'Tag'],
@@ -36,12 +39,40 @@ const ZEITRAEUME: [Zeitraum, string][] = [
   ['jahr', 'Jahr'],
 ];
 
+/** Die zuletzt gewählte Ansicht bleibt, solange die App offen ist (auch nach einem Wechsel der Seite). */
+let zuletzt: { art: Zeitraum; bezug: string; ausMonat: boolean } | null = null;
+
 /** Auswertung für Tag, Woche, Monat und Jahr: Stunden, Saldo und wofür die Zeit verwendet wurde. */
 export function AuswertungSeite({ g }: { g: Grunddaten }) {
   const jetzt = useUhr();
   const { heute, roh, kontext } = useRechnung(g, jetzt);
-  const [art, setArt] = useState<Zeitraum>('woche');
-  const [bezug, setBezug] = useState(heute);
+  const [art, setArtRoh] = useState<Zeitraum>(zuletzt?.art ?? 'woche');
+  const [bezug, setBezugRoh] = useState(zuletzt?.bezug ?? heute);
+  // Aus dem Kalender in einen Tag gesprungen: dann führt ein Link zurück zum Monat.
+  const [ausMonat, setAusMonat] = useState(zuletzt?.ausMonat ?? false);
+  const [kalenderTag, setKalenderTag] = useState<string | null>(null);
+  const [nachtragen, setNachtragen] = useState<{ datum: string; art: NachtragArt } | null>(null);
+  const merke = (a: Zeitraum, b: string, m: boolean) => (zuletzt = { art: a, bezug: b, ausMonat: m });
+  const setArt = (a: Zeitraum) => {
+    setArtRoh(a);
+    setAusMonat(false);
+    merke(a, bezug, false);
+  };
+  const setBezug = (b: string) => {
+    setBezugRoh(b);
+    merke(art, b, ausMonat);
+  };
+  const zeigeTag = (d: string) => {
+    setArtRoh('tag');
+    setBezugRoh(d);
+    setAusMonat(true);
+    merke('tag', d, true);
+  };
+  const zurueckZumMonat = () => {
+    setArtRoh('monat');
+    setAusMonat(false);
+    merke('monat', bezug, false);
+  };
   const { von, bis } = spanne(art, bezug);
   const tage = uebersichten(tageZwischen(von, bis), roh, kontext);
   const s = summe(tage);
@@ -70,7 +101,8 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
     if (art === 'monat') setBezug(`${plusMonate(bezug.slice(0, 7), richtung)}-01`);
     if (art === 'jahr') setBezug(`${Number(bezug.slice(0, 4)) + richtung}-01-01`);
   };
-  const weiterMoeglich = bis < heute;
+  // Im Monat geht es bis zu einem Jahr voraus, damit du Urlaub planen kannst.
+  const weiterMoeglich = art === 'monat' ? von.slice(0, 7) < plusMonate(heute.slice(0, 7), 12) : bis < heute;
   const { kicker, titel } = kopfText(art, von, heute);
 
   return (
@@ -82,8 +114,10 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
             type="button"
             aria-pressed={art === z}
             onClick={() => {
-              setArt(z);
-              setBezug(heute);
+              setArtRoh(z);
+              setBezugRoh(heute);
+              setAusMonat(false);
+              merke(z, heute, false);
             }}
           >
             {text}
@@ -108,6 +142,11 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
         )}
       </div>
 
+      {art === 'tag' && ausMonat && (
+        <button type="button" className="textknopf zurueck-monat" onClick={zurueckZumMonat}>
+          Zurück zum Kalender {monatName(Number(bezug.slice(5, 7)))}
+        </button>
+      )}
       <div className="wochen-summe">
         <p className="wochen-gesamt">
           <span className="zahl gross">{formatDauer(s.nettoMs)}</span>
@@ -127,7 +166,7 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
 
       {art === 'tag' && <TagGrafik datum={von} roh={roh} jetzt={jetzt} heute={heute} sitzungen={taetigkeiten} tag={tage[0]!} />}
       {art === 'woche' && <WochenGrafik tage={tage} heute={heute} sollProTagMs={sollRegel(von, g.einst.sollRegeln).tagessollMin * 60_000} />}
-      {art === 'monat' && <MonatsKalender tage={tage} heute={heute} onTag={(d) => { setArt('tag'); setBezug(d); }} />}
+      {art === 'monat' && <MonatsKalender tage={tage} heute={heute} onTag={setKalenderTag} />}
       {art === 'jahr' && <JahresGrafik jahrZahl={Number(von.slice(0, 4))} roh={roh} kontext={kontext} heute={heute} onMonat={(m) => { setArt('monat'); setBezug(`${m}-01`); }} />}
 
       {v && <Wofuer v={v} />}
@@ -157,6 +196,26 @@ export function AuswertungSeite({ g }: { g: Grunddaten }) {
           </p>
         )}
       </section>
+
+      {kalenderTag && art === 'monat' && (
+        <KalenderTagBlatt
+          g={g}
+          t={tage.find((t) => t.datum === kalenderTag)!}
+          heute={heute}
+          onSchliessen={() => setKalenderTag(null)}
+          onAnsehen={() => {
+            setKalenderTag(null);
+            zeigeTag(kalenderTag);
+          }}
+          onNachtragen={(a) => {
+            setKalenderTag(null);
+            setNachtragen({ datum: kalenderTag, art: a });
+          }}
+        />
+      )}
+      {nachtragen && (
+        <NachtragenBlatt g={g} datum={nachtragen.datum} art={nachtragen.art} onSchliessen={() => setNachtragen(null)} />
+      )}
     </>
   );
 }
@@ -182,7 +241,7 @@ function kopfText(art: Zeitraum, von: string, heute: string): { kicker: string; 
 }
 
 function kennwerte(art: Zeitraum, s: Summe) {
-  const tage = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
+  const tage = formatTage;
   const pause = { titel: 'Ø Pause', wert: s.pauseSchnittMs === null ? '–' : formatDauer(s.pauseSchnittMs) };
   if (art === 'tag') return [{ titel: 'Pause', wert: formatDauer(s.pauseMs) }];
   const basis = [
@@ -375,6 +434,7 @@ function WochenGrafik({ tage, heute, sollProTagMs }: { tage: TagesUebersicht[]; 
 function Saeule({ t, maxMs, heute }: { t: TagesUebersicht; maxMs: number; heute: string }) {
   const frei = !t.gestempelt && (t.typ === 'urlaub' || t.typ === 'krank' || t.typ === 'feiertag' || t.typ === 'gleitzeit');
   const kuerzel = { urlaub: 'Urlaub', krank: 'krank', feiertag: 'Feiertag', gleitzeit: 'Gleitzeit' } as Record<string, string>;
+  if (t.urlaubTage === 0.5 && !t.halbFrei) kuerzel.urlaub = '½ Urlaub';
   const hoehe = frei ? 0.35 : t.nettoMs / maxMs;
   const zukunft = t.datum > heute;
   return (
@@ -405,6 +465,15 @@ function MonatsKalender({ tage, heute, onTag }: { tage: TagesUebersicht[]; heute
         ))}
         {tage.map((t) => {
           const abwesend = !t.gestempelt && kuerzel[t.typ];
+          // Halber Urlaub zeigt „½ U“, ein geschenkter halber Tag „½“.
+          const halb = t.typ === 'urlaub' && t.urlaubTage === 0.5 && !t.halbFrei;
+          const wert = abwesend
+            ? `${halb ? '½ ' : ''}${kuerzel[t.typ]}`
+            : t.gestempelt
+              ? formatDauer(t.nettoMs)
+              : t.halbFrei && t.typ === 'arbeit'
+                ? '½'
+                : '';
           const klasse = abwesend
             ? 'k-abwesend'
             : t.ohneEintrag
@@ -422,10 +491,11 @@ function MonatsKalender({ tage, heute, onTag }: { tage: TagesUebersicht[]; heute
               type="button"
               className={`kalender-tag ${klasse}${t.datum === heute ? ' heute' : ''}`}
               onClick={() => onTag(t.datum)}
-              aria-label={`${kickerDatum(t.datum)}: ${t.gestempelt ? `${formatDauer(t.nettoMs)} Stunden` : abwesend ? t.typ : 'kein Eintrag'}`}
+              aria-label={`${kickerDatum(t.datum)}: ${t.gestempelt ? `${formatDauer(t.nettoMs)} Stunden` : tagesArtText(t) || 'kein Eintrag'}`}
+              aria-haspopup="dialog"
             >
               <span className="k-nr">{Number(t.datum.slice(8, 10))}</span>
-              <span className="k-wert zahl">{abwesend ? kuerzel[t.typ] : t.gestempelt ? formatDauer(t.nettoMs) : ''}</span>
+              <span className="k-wert zahl">{wert}</span>
             </button>
           );
         })}
@@ -437,7 +507,7 @@ function MonatsKalender({ tage, heute, onTag }: { tage: TagesUebersicht[]; heute
         <span>
           <i className="lg-unter" /> darunter
         </span>
-        <span>U Urlaub · K krank · F Feiertag · G Gleitzeit</span>
+        <span>U Urlaub · K krank · F Feiertag · G Gleitzeit · ½ halber Tag</span>
       </figcaption>
     </figure>
   );

@@ -24,6 +24,8 @@ Das Stundenbuch (Arbeitstitel „Takt“) ist Andreas' Zeiterfassung als Support
 - **Wochensaldo** zählt die Tage bis gestern und heute erst nach Feierabend. Das Wochensoll zählt Feiertage, Urlaub und krank heraus.
 - **Import ersetzt alle Daten** nach Vorschau und Bestätigung (Export und Import ergeben exakt dieselben Daten).
 - **Vergangene Tage nachtragen:** beliebiges Datum, Beginn/Ende/Pausen/Ort oder Tagestyp; Urlaub und krank auch für einen Zeitraum. Vor dem Kontostart fragt die App, ob das Konto früher beginnen soll.
+- **Halbe Tage am 24.12. und 31.12.** (Andreas, 02.12.2026): Diamant schenkt dort einen halben Tag, das Soll ist halb (`einstellungen.halbeFreieTage`, abschaltbar). Urlaub an diesen Tagen zählt einen halben Urlaubstag. Sonst gibt es „½ Urlaub“ (`Tag.halb`): halbes Soll, ein halber Urlaubstag.
+- **Monatskalender:** Ein Tipp auf einen Tag öffnet ein Blatt (Urlaub, ½ Urlaub, krank, Gleitzeit mit einem Tipp, „Mehrere Tage eintragen“, „Tag ansehen“); der Kalender bleibt stehen und reicht ein Jahr voraus. Die gewählte Ansicht der Auswertung bleibt, solange die App offen ist.
 - **iPhone-Grenzen:** `navigator.vibrate` gibt es auf iOS nicht; die Zwischenablage fragt iOS jedes Mal mit einer „Einsetzen“-Blase ab.
 
 ## Design
@@ -33,6 +35,7 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 ## Arbeitsweise
 
 - In Phase 1 wird direkt auf `main` gearbeitet; jeder Push wird über `.github/workflows/pages.yml` getestet und veröffentlicht.
+- **Dezembertest** (`scripts/e2e/dezembertest.cjs`): Urlaub im Monatskalender, halbe Tage, Rückweg zum Kalender, Nachweis; mit `AXE_JS=<Pfad zu axe.min.js>` auch Barrierefreiheit des Blatts.
 - **Vor jedem Push:** `npx vitest run` und `npm run build` (prüft auch die Typen). Schlägt etwas fehl, wird nicht gepusht.
 - **Monatstest** (`scripts/e2e/monatstest.cjs`): spielt den November 2026 in der App durch (Tickets, interne Leistung, Pausen, Urlaub, krank, Gleitzeit, vergessener Feierabend, Korrekturen) und vergleicht Verlauf, Auswertung, Konto und Nachweis mit eigener Rechnung. Nach größeren Änderungen laufen lassen (`npm run build && npx vite preview --port 4173`, dann `node scripts/e2e/monatstest.cjs`).
 - Commit-Nachrichten auf Deutsch. Jede sichtbare Änderung hebt die Version in `package.json` und `package-lock.json`.
@@ -41,9 +44,9 @@ Henoch-Design nach `docs/auftrag.md` Abschnitt 3. Farben nur über die Tokens in
 
 ## Stand (02.12.2026, früh)
 
-- **Version 0.14.x.** Phase 1 und über Nacht auf Andreas' Wünsche hin erweitert: Bibelvers des Tages vor Arbeitsbeginn statt Prognose (acht Verse, Luther 1912, in der Action Wort für Wort geprüft); **interne Leistung** neben Tickets (`Ticket.art = 'intern'`, Arten als `Kategorie.bereich = 'intern'`: Besprechung, Schulung, Dokumentation); **Arbeitsort nachträglich umschalten** (Verlauf und Karte „Arbeitstag“); **Auswertung Tag · Woche · Monat · Jahr** mit „Wofür“ (Tickets, interne Leistung, Sonstiges); Verlauf als Wochenkarten und Ablauf mit Zeitlinie; „Heute“ kompakt auf Jetzt; Urlaub, krank, Gleitzeit auch im Voraus; Ticket-Kennzahlen je Zeitraum (Erstlösung, Ø je Kategorie, längste); Stundennachweis auch als CSV für Excel; Tastenkürzel am PC (Leertaste, T, I, F, Esc); „Typisch“-Zeile am Ticket (Median der letzten 50 der Kategorie, ab fünf).
+- **Version 0.15.x.** Halbe Tage und Urlaub im Kalender (0.15.0). Davor Phase 1 und über Nacht auf Andreas' Wünsche hin erweitert: Bibelvers des Tages vor Arbeitsbeginn statt Prognose (acht Verse, Luther 1912, in der Action Wort für Wort geprüft); **interne Leistung** neben Tickets (`Ticket.art = 'intern'`, Arten als `Kategorie.bereich = 'intern'`: Besprechung, Schulung, Dokumentation); **Arbeitsort nachträglich umschalten** (Verlauf und Karte „Arbeitstag“); **Auswertung Tag · Woche · Monat · Jahr** mit „Wofür“ (Tickets, interne Leistung, Sonstiges); Verlauf als Wochenkarten und Ablauf mit Zeitlinie; „Heute“ kompakt auf Jetzt; Urlaub, krank, Gleitzeit auch im Voraus; Ticket-Kennzahlen je Zeitraum (Erstlösung, Ø je Kategorie, längste); Stundennachweis auch als CSV für Excel; Tastenkürzel am PC (Leertaste, T, I, F, Esc); „Typisch“-Zeile am Ticket (Median der letzten 50 der Kategorie, ab fünf).
 - Orientiert an führenden Apps (Toggl: Einträge nach Tagen mit Summen, Timer mit Liste; Clockodo: nur Tage mit Soll, Zeiten der letzten Tage neben der Stoppuhr; clockin/Personio: ein Tipp zum Stempeln, Abwesenheiten, Zeitkonten). Gestaltung modern und minimalistisch im Henoch-Design.
-- **Geprüft:** 102 Unit-Tests, Monatstest (`scripts/e2e/monatstest.cjs`, November 2026, alle Werte stimmen), Bürotag, Randfälle, PC (1366/1920), ein Jahr Testdaten (schnell), axe WCAG 2 AA hell und dunkel auf allen Seiten ohne Befund.
+- **Geprüft:** 112 Unit-Tests, Dezembertest, Monatstest (`scripts/e2e/monatstest.cjs`, November 2026, alle Werte stimmen), Bürotag, Randfälle, PC (1366/1920), ein Jahr Testdaten (schnell), axe WCAG 2 AA hell und dunkel auf allen Seiten ohne Befund.
 - **Veröffentlicht** unter https://cft5v9c8yf-stack.github.io/takt/ (Repository „takt“, öffentlich, Pages über Actions; die Action baut für `/<Name des Repositorys>/`). Netzfreigaben für github.io und die Seiten der Vergleichs-Apps sind in Andreas' Standard-Umgebung eingetragen.
 - **Offen: Umbenennen des Repositorys in „stundenbuch“** – nur vor echter Nutzung sinnvoll (iOS trennt den Speicher der Home-Bildschirm-App je Adresse). Sonst bleibt `/takt/`; in der App heißt sie trotzdem „Stundenbuch“.
 - **Phase 2** (Auftrag Abschnitt 8): erledigt sind Auswertung Monat und Tickets (als Karten je Zeitraum), „Typisch“-Linie, CSV-Export und Tastenkürzel; offen sind Aktions-Adressen (`?aktion=…`), Freitags-Fazit und Erinnerungen.

@@ -14,6 +14,8 @@ export interface Tag {
   typ: TagTyp;
   ort: Ort | null;
   notiz?: string;
+  /** Nur bei Urlaub: halber Urlaubstag (die andere Hälfte wird gearbeitet). */
+  halb?: boolean;
 }
 
 export interface Abschnitt {
@@ -107,6 +109,11 @@ export interface Einstellungen {
   darstellung: Darstellung;
   letztesBackup: string | null;
   backupErinnertAm: string | null;
+  /**
+   * Tage im Jahr (MM-TT), an denen der Arbeitgeber einen halben Tag schenkt; das Soll ist
+   * dort halb. Bei Diamant der 24.12. und 31.12. Fehlt bei älteren Daten: dieser Standard.
+   */
+  halbeFreieTage?: string[];
 }
 
 export const ERGEBNIS_TEXT: Record<Ergebnis, string> = {

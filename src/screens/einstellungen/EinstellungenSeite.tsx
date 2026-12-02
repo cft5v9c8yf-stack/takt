@@ -9,6 +9,7 @@ import { pruefeBackup, type Backup, type Vorschau } from '../../logik/backup';
 import { aktuelleRegel, dauerFeld, gueltigesMuster, leseDauer, setzeSollRegel } from '../../logik/einstellungen';
 import { passtMuster } from '../../logik/tickets';
 import { kategorienFuer } from '../../logik/taetigkeit';
+import { STANDARD_HALBE_TAGE } from '../../logik/standard';
 import type { Darstellung, Einstellungen, Kategorie, Ort } from '../../logik/typen';
 import {
   datumVon,
@@ -173,6 +174,14 @@ function Arbeitszeit({ e, heute }: { e: Einstellungen; heute: string }) {
           })}
         </ul>
       )}
+      <label className="haken">
+        <input
+          type="checkbox"
+          checked={(e.halbeFreieTage ?? STANDARD_HALBE_TAGE).length > 0}
+          onChange={(x) => speichere({ halbeFreieTage: x.target.checked ? [...STANDARD_HALBE_TAGE] : [] })}
+        />
+        <span>Heiligabend und Silvester sind halbe Arbeitstage. Urlaub zählt dort nur einen halben Tag.</span>
+      </label>
     </Abschnitt>
   );
 }

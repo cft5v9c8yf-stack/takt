@@ -505,7 +505,7 @@ function freiText(tag: TagesUebersicht): string {
     case 'feiertag':
       return tag.feiertagName ? `Heute ist ${tag.feiertagName}, ein Feiertag.` : 'Heute ist ein Feiertag.';
     case 'urlaub':
-      return 'Heute hast du Urlaub.';
+      return tag.halbFrei && tag.feiertagName ? `Heute ist ${tag.feiertagName} und du hast Urlaub.` : 'Heute hast du Urlaub.';
     case 'krank':
       return 'Heute bist du krankgemeldet. Gute Besserung.';
     case 'gleitzeit':
@@ -535,8 +535,20 @@ function VorStart({ tag, p }: { tag: TagesUebersicht; p: Prognose }) {
     );
   }
   if (p.art === 'kein-soll') return <p className="satz">{freiText(tag)}</p>;
-  // Vor Arbeitsbeginn steht statt der Prognose der Vers des Tages (Andreas, 02.12.2026).
-  if (p.art === 'offen' && tag.nettoMs === 0) return null;
+  // Vor Arbeitsbeginn steht statt der Prognose der Vers des Tages (Andreas, 02.12.2026);
+  // nur ein halber Tag wird eigens genannt.
+  if (p.art === 'offen' && tag.nettoMs === 0) {
+    const soll = stundenText(tag.sollMs);
+    if (tag.halbFrei && tag.typ === 'arbeit')
+      return (
+        <p className="satz">
+          Heute ist {tag.feiertagName ?? 'ein halber Tag frei'}. Du arbeitest nur einen halben Tag, dein Soll sind {soll}.
+        </p>
+      );
+    if (tag.typ === 'urlaub' && tag.urlaubTage === 0.5)
+      return <p className="satz">Heute hast du einen halben Tag Urlaub, dein Soll sind {soll}.</p>;
+    return null;
+  }
   if (p.art === 'erreicht')
     return (
       <p className="satz">

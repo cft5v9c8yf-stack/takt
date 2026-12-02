@@ -1,5 +1,8 @@
 import type { Einstellungen, Kategorie } from './typen';
 
+/** Heiligabend und Silvester: Diamant schenkt einen halben Tag. */
+export const STANDARD_HALBE_TAGE = ['12-24', '12-31'];
+
 /** Die Einstellungen beim ersten Start. Das Überstundenkonto beginnt am Tag des ersten Starts. */
 export function standardEinstellungen(heute: string): Einstellungen {
   return {
@@ -19,6 +22,7 @@ export function standardEinstellungen(heute: string): Einstellungen {
     darstellung: 'system',
     letztesBackup: null,
     backupErinnertAm: null,
+    halbeFreieTage: [...STANDARD_HALBE_TAGE],
   };
 }
 

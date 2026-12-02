@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aufMinute,
   formatDauer,
+  formatTage,
   formatKurz,
   formatSaldo,
   formatUhrzeit,
@@ -63,5 +64,15 @@ describe('Kalender', () => {
   });
   it('schreibt den Kicker', () => {
     expect(kickerDatum('2026-12-01')).toBe('Dienstag · 1. Dezember');
+  });
+});
+
+describe('formatTage', () => {
+  it('schreibt halbe Tage lesbar', () => {
+    expect(formatTage(0)).toBe('0 Tage');
+    expect(formatTage(0.5)).toBe('½ Tag');
+    expect(formatTage(1)).toBe('1 Tag');
+    expect(formatTage(1.5)).toBe('1,5 Tage');
+    expect(formatTage(12)).toBe('12 Tage');
   });
 });

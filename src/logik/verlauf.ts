@@ -1,7 +1,7 @@
-import type { Abschnitt, Einstellungen, Kategorie, Sitzung, TagTyp, Ticket } from './typen';
+import type { Abschnitt, Einstellungen, Kategorie, Ort, Sitzung, Tag, TagTyp, Ticket } from './typen';
 import { ERGEBNIS_TEXT } from './typen';
 import { feiertag } from './feiertage';
-import { sollRegel, dauer } from './tag';
+import { sollRegel, dauer, tagesSoll } from './tag';
 import { tageZwischen, wochentag, zeitpunkt } from './zeit';
 
 export type AblaufEintrag =
@@ -117,6 +117,26 @@ export function tageFuerTyp(von: string, bis: string, typ: TagTyp, einst: Pick<E
   return tage.filter(
     (d) => typ === 'arbeit' || (sollRegel(d, einst.sollRegeln).arbeitstage.includes(wochentag(d)) && !feiertag(d)),
   );
+}
+
+/**
+ * Der Tag mit neuem Typ. „Halb“ gibt es nur bei Urlaub; der Ort bleibt erhalten und wird nur
+ * bei einem Arbeitstag neu gesetzt. Notizen bleiben.
+ */
+export function tagMitTyp(alt: Tag | undefined, datum: string, typ: TagTyp, wahl: { halb?: boolean; ort?: Ort } = {}): Tag {
+  const { halb: _halb, ...rest } = alt ?? { datum, typ, ort: null };
+  const neu: Tag = { ...rest, datum, typ, ort: typ === 'arbeit' && wahl.ort ? wahl.ort : (alt?.ort ?? null) };
+  if (typ === 'urlaub' && wahl.halb) neu.halb = true;
+  return neu;
+}
+
+/** Wie viele Urlaubstage diese Tage als Urlaub verbrauchen (halbe Tage zählen ½). */
+export function urlaubstage(
+  daten: string[],
+  halb: boolean,
+  einst: Pick<Einstellungen, 'sollRegeln' | 'halbeFreieTage'>,
+): number {
+  return daten.reduce((n, d) => n + tagesSoll(d, { datum: d, typ: 'urlaub', ort: null, halb }, einst).urlaubTage, 0);
 }
 
 /** Uhrzeitbereich der Zeitleiste: mindestens 7:30–16:30, weiter, wenn der Tag weiter reicht. */

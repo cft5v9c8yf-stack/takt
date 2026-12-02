@@ -66,7 +66,7 @@ export function summe(tage: TagesUebersicht[]): Summe {
       if (t.ort === 'buero') s.buero += 1;
     }
     // Urlaub und krank zählen nur an Arbeitstagen, wie im Urlaubskonto.
-    if (t.typ === 'urlaub' && t.arbeitstag) s.urlaub += 1;
+    s.urlaub += t.urlaubTage;
     if (t.typ === 'krank' && t.arbeitstag) s.krank += 1;
     if (t.typ === 'feiertag' && t.arbeitstag) s.feiertage += 1;
     if (t.typ === 'gleitzeit') s.gleitzeit += 1;

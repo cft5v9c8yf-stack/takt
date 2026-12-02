@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ab, einst, um } from './testhilfe';
-import { sollRegel, tagesSoll, tagesUebersicht, tagesZeiten } from './tag';
+import { sollRegel, tagesArtText, tagesSoll, tagesUebersicht, tagesZeiten } from './tag';
 import { MIN, STD } from './zeit';
 
 const D = '2026-12-01'; // Dienstag
@@ -106,5 +106,43 @@ describe('Was zählt', () => {
     expect(tagesUebersicht(D, undefined, [ab('arbeit', D, '07:30', null)], ctx).zaehlt).toBe(false);
     expect(tagesUebersicht(D, undefined, [ab('arbeit', D, '07:00', '09:00')], ctx).zaehlt).toBe(true);
     expect(tagesUebersicht(D, undefined, [], ctx).zaehlt).toBe(false);
+  });
+});
+
+describe('Halbe Tage', () => {
+  const e = einst();
+  it('halbiert das Soll am 24.12. und 31.12. (Diamant schenkt einen halben Tag)', () => {
+    expect(tagesSoll('2026-12-24', undefined, e)).toMatchObject({ typ: 'arbeit', sollMs: 4 * STD, halbFrei: true, feiertagName: 'Heiligabend' });
+    expect(tagesSoll('2026-12-31', undefined, e)).toMatchObject({ sollMs: 4 * STD, halbFrei: true, feiertagName: 'Silvester' });
+    expect(tagesSoll('2026-12-23', undefined, e)).toMatchObject({ sollMs: 8 * STD, halbFrei: false });
+  });
+
+  it('zählt Urlaub an diesen Tagen als halben Urlaubstag, der Tag ist frei', () => {
+    expect(tagesSoll('2026-12-24', { datum: '2026-12-24', typ: 'urlaub', ort: null }, e)).toMatchObject({ sollMs: 0, urlaubTage: 0.5 });
+  });
+
+  it('kennt halbe Urlaubstage an anderen Tagen', () => {
+    expect(tagesSoll('2026-12-02', { datum: '2026-12-02', typ: 'urlaub', ort: null, halb: true }, e)).toMatchObject({ sollMs: 4 * STD, urlaubTage: 0.5 });
+    expect(tagesSoll('2026-12-02', { datum: '2026-12-02', typ: 'urlaub', ort: null }, e)).toMatchObject({ sollMs: 0, urlaubTage: 1 });
+  });
+
+  it('lässt sich abschalten und gilt nicht am Wochenende', () => {
+    expect(tagesSoll('2026-12-24', undefined, { ...e, halbeFreieTage: [] })).toMatchObject({ sollMs: 8 * STD, halbFrei: false });
+    expect(tagesSoll('2027-12-24', undefined, e)).toMatchObject({ sollMs: 4 * STD }); // Freitag
+    expect(tagesSoll('2028-12-24', undefined, e)).toMatchObject({ typ: 'frei', sollMs: 0, halbFrei: false }); // Sonntag
+  });
+});
+
+describe('tagesArtText', () => {
+  const e = einst();
+  const text = (d: string, tag?: Parameters<typeof tagesSoll>[1]) => tagesArtText(tagesSoll(d, tag, e));
+  it('benennt halbe Tage und halben Urlaub', () => {
+    expect(text('2026-12-24')).toBe('Heiligabend, halber Tag frei');
+    expect(text('2026-12-31')).toBe('Silvester, halber Tag frei');
+    expect(text('2026-12-24', { datum: '2026-12-24', typ: 'urlaub', ort: null })).toBe('Urlaub');
+    expect(text('2026-12-02', { datum: '2026-12-02', typ: 'urlaub', ort: null, halb: true })).toBe('½ Urlaub');
+    expect(text('2026-12-25')).toBe('1. Weihnachtstag');
+    expect(text('2026-12-02')).toBe('');
+    expect(text('2026-12-02', { datum: '2026-12-02', typ: 'krank', ort: null })).toBe('krank');
   });
 });

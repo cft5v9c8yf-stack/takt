@@ -5,7 +5,7 @@ import { db } from '../../daten/db';
 import { useLive, useUhr, type Grunddaten } from '../../daten/hooks';
 import { summe, uebersichtFuer } from '../../logik/konto';
 import { sollPrognose } from '../../logik/prognose';
-import { TYP_TEXT, type TagesUebersicht } from '../../logik/tag';
+import { tagesArtText, type TagesUebersicht } from '../../logik/tag';
 import { ORT_TEXT, type Sitzung, type Ticket } from '../../logik/typen';
 import { baueAblauf, type AblaufEintrag } from '../../logik/verlauf';
 import {
@@ -236,10 +236,10 @@ function tagArt(t: TagesUebersicht, heute: string, kontoStart: string): string {
   // Vor dem ersten Eintrag gab es das Stundenbuch noch nicht: dort steht nichts.
   if (t.typ === 'arbeit' && !t.gestempelt && t.datum < kontoStart && t.datum < heute) return '';
   const teile: string[] = [];
-  if (t.typ === 'feiertag' && t.feiertagName) teile.push(t.feiertagName);
-  else if (t.typ !== 'arbeit') teile.push(TYP_TEXT[t.typ][0]!.toUpperCase() + TYP_TEXT[t.typ].slice(1));
+  const name = tagesArtText(t);
+  if (name) teile.push(name[0]!.toUpperCase() + name.slice(1));
   if (t.gestempelt && t.ort) teile.push(ORT_TEXT[t.ort]);
-  if (t.typ === 'arbeit' && !t.gestempelt) teile.push('Arbeitstag');
+  if (t.typ === 'arbeit' && !t.gestempelt && !t.halbFrei) teile.push('Arbeitstag');
   return teile.join(' · ');
 }
 

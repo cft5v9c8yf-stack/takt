@@ -1,5 +1,5 @@
 import { summe, uebersichten, type Rohdaten, type Summe } from './konto';
-import { TYP_TEXT, type Kontext, type TagesUebersicht } from './tag';
+import { tagesArtText, type Kontext, type TagesUebersicht } from './tag';
 import { ORT_TEXT } from './typen';
 import { MIN, plusTage, tageImMonat, tageZwischen } from './zeit';
 
@@ -31,8 +31,10 @@ export interface Nachweis {
 function art(t: TagesUebersicht): string {
   if (t.ohneEintrag) return 'ohne Eintrag';
   if (t.typ === 'feiertag') return t.feiertagName ?? 'Feiertag';
-  if (t.typ !== 'arbeit' && t.typ !== 'frei') return TYP_TEXT[t.typ];
-  return t.gestempelt && t.ort ? ORT_TEXT[t.ort] : '';
+  const ort = t.gestempelt && t.ort ? ORT_TEXT[t.ort] : '';
+  // Halbe Tage: „½ Urlaub · Büro“, „Büro · Heiligabend, halber Tag frei“.
+  const name = tagesArtText(t);
+  return t.typ === 'arbeit' ? [ort, name].filter(Boolean).join(' · ') : [name, ort].filter(Boolean).join(' · ');
 }
 
 /** Kontostand am Ende eines Tages: Startsaldo plus alle zählenden Salden bis dahin. */

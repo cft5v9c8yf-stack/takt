@@ -15,6 +15,7 @@ import {
   plusMonate,
   wochentagKurz,
   wochentageText,
+  formatZahl,
 } from '../../logik/zeit';
 import { IconDrucken, IconPfeilLinks, IconPfeilRechts, IconZurueck } from '../../ui/Icons';
 
@@ -152,7 +153,7 @@ export function NachweisSeite({ g, monat: gewaehlt }: { g: Grunddaten; monat?: s
             <div>
               <dt>Urlaub · krank · Feiertage</dt>
               <dd>
-                {s.urlaub} · {s.krank} · {s.feiertage}
+                {formatZahl(s.urlaub)} · {s.krank} · {s.feiertage}
               </dd>
             </div>
             {s.gleitzeit > 0 && (

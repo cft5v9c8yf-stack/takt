@@ -5,16 +5,21 @@ import { db, neueId } from '../../daten/db';
 import type { Grunddaten } from '../../daten/hooks';
 import { pruefeAbschnitt } from '../../logik/pruefung';
 import type { Ort, Tag, TagTyp } from '../../logik/typen';
-import { planeNachtrag, planePauseEinfuegen, tageFuerTyp, type PauseEingabe } from '../../logik/verlauf';
-import { datumVon, kurzesDatum, plusTage, wochentag, zeitpunkt } from '../../logik/zeit';
+import { tagesSoll } from '../../logik/tag';
+import { planeNachtrag, planePauseEinfuegen, tageFuerTyp, tagMitTyp, urlaubstage, type PauseEingabe } from '../../logik/verlauf';
+import { datumVon, formatTage, kurzesDatum, plusTage, wochentag, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { IconSchliessen } from '../../ui/Icons';
 
 export type NachtragArt = 'arbeitszeit' | 'pause' | 'tagestyp';
 
-const TYPEN: [TagTyp, string][] = [
+/** Die Wahl im Blatt: ein Tagestyp oder ein halber Urlaubstag. */
+type Wahl = TagTyp | 'urlaub-halb';
+
+const TYPEN: [Wahl, string][] = [
   ['arbeit', 'Arbeitstag'],
   ['urlaub', 'Urlaub'],
+  ['urlaub-halb', '½ Urlaub'],
   ['krank', 'krank'],
   ['gleitzeit', 'Gleitzeit-Abbau'],
   ['feiertag', 'Feiertag'],
@@ -38,10 +43,24 @@ export function NachtragenBlatt({
   const { melden } = useStempel();
   const heute = datumVon(Date.now());
   const [art, setArt] = useState<NachtragArt>(startArt);
-  const [datum, setDatum] = useState(startDatum > heute ? heute : startDatum);
-  const [bis, setBis] = useState(startDatum > heute ? heute : startDatum);
+  // Urlaub, krank usw. auch im Voraus, Arbeitszeit nur bis heute.
+  const start = startDatum > heute && startArt !== 'tagestyp' ? heute : startDatum;
+  const [datum, setDatum] = useState(start);
+  const [bis, setBis] = useState(start);
   const tagVorher = g.tage.find((t) => t.datum === datum);
-  const [typ, setTyp] = useState<TagTyp>(tagVorher?.typ && tagVorher.typ !== 'arbeit' ? tagVorher.typ : startArt === 'tagestyp' ? 'urlaub' : 'arbeit');
+  const [wahl, setWahl] = useState<Wahl>(
+    tagVorher?.typ === 'urlaub' && tagVorher.halb
+      ? 'urlaub-halb'
+      : tagVorher?.typ && tagVorher.typ !== 'arbeit'
+        ? tagVorher.typ
+        : startArt === 'tagestyp'
+          ? 'urlaub'
+          : 'arbeit',
+  );
+  const typ: TagTyp = wahl === 'urlaub-halb' ? 'urlaub' : wahl;
+  const halb = wahl === 'urlaub-halb';
+  // Am 24.12. und 31.12. ist Urlaub ohnehin ein halber Tag.
+  const halbFrei = tagesSoll(datum || heute, undefined, g.einst).halbFrei;
   const [ort, setOrt] = useState<Ort>(tagVorher?.ort ?? g.einst.ortJeWochentag[wochentag(datum)] ?? 'homeoffice');
   const [beginn, setBeginn] = useState('08:00');
   const [ende, setEnde] = useState('16:30');
@@ -51,7 +70,7 @@ export function NachtragenBlatt({
   const [kontoFrueher, setKontoFrueher] = useState(true);
   const [fehler, setFehler] = useState<string | null>(null);
 
-  const zeitraum = art === 'tagestyp' && (typ === 'urlaub' || typ === 'krank');
+  const zeitraum = art === 'tagestyp' && (wahl === 'urlaub' || wahl === 'krank');
   const frueheste = zeitraum && bis < datum ? bis : datum;
   const vorKonto = art !== 'pause' && frueheste < g.einst.kontoStart;
 
@@ -103,12 +122,16 @@ export function NachtragenBlatt({
       if (tage.length === 0) return setFehler('In diesem Zeitraum liegt kein Arbeitstag.');
       for (const d of tage) {
         const alt = g.tage.find((t) => t.datum === d);
-        const neu: Tag = { ...(alt ?? { datum: d }), datum: d, typ, ort: typ === 'arbeit' ? ort : (alt?.ort ?? null) };
-        korrekturen.push({ objekt: 'Tag', alt, neu });
+        korrekturen.push({ objekt: 'Tag', alt, neu: tagMitTyp(alt, d, typ, { halb, ort }) });
       }
-      const name = TYPEN.find(([t]) => t === typ)![1];
+      const name = TYPEN.find(([t]) => t === wahl)![1];
+      const verbraucht = typ === 'urlaub' ? urlaubstage(tage, halb, g.einst) : tage.length;
       meldung =
-        tage.length === 1 ? `${kurzesDatum(von)} ist jetzt als ${name} eingetragen.` : `${tage.length} Tage als ${name} eingetragen.`;
+        tage.length === 1
+          ? `${kurzesDatum(von)} ist jetzt als ${name} eingetragen.`
+          : verbraucht !== tage.length
+            ? `${tage.length} Tage als ${name} eingetragen, das sind ${formatTage(verbraucht)} Urlaub.`
+            : `${tage.length} Tage als ${name} eingetragen.`;
     }
 
     try {
@@ -161,12 +184,18 @@ export function NachtragenBlatt({
 
         {art === 'tagestyp' && (
           <div className="chips umbrechend" role="group" aria-label="Tagestyp">
-            {TYPEN.map(([t, text]) => (
-              <button key={t} type="button" className="chip" aria-pressed={typ === t} onClick={() => setTyp(t)}>
+            {TYPEN.filter(([t]) => t !== 'urlaub-halb' || !halbFrei).map(([t, text]) => (
+              <button key={t} type="button" className="chip" aria-pressed={wahl === t} onClick={() => setWahl(t)}>
                 {text}
               </button>
             ))}
           </div>
+        )}
+        {art === 'tagestyp' && halbFrei && !zeitraum && (
+          <p className="neben klein">Den halben Tag schenkt dir Diamant. Urlaub zählt hier nur als halber Tag.</p>
+        )}
+        {art === 'tagestyp' && wahl === 'urlaub-halb' && (
+          <p className="neben klein">Die andere Hälfte arbeitest du, dein Soll ist an diesem Tag halb so lang.</p>
         )}
         {zeitraum && <p className="neben klein">Eingetragen werden nur Arbeitstage, Wochenenden und Feiertage bleiben frei.</p>}
 

@@ -1133,6 +1133,15 @@ a.knopf {
 .kalender-tag.k-leer {
   border: 1px dashed var(--rule);
 }
+@media (hover: hover) {
+  .kalender-tag:hover {
+    outline: 1px solid var(--rule);
+  }
+}
+.zurueck-monat {
+  display: block;
+  margin: -6px auto 10px;
+}
 .kalender-tag.heute .k-nr {
   color: var(--gold);
   font-weight: 600;

@@ -28,7 +28,7 @@ describe('Woche', () => {
     expect(w.summe.sollMs).toBe(16 * STD); // nur Mo und Di
     expect(w.summe.nettoMs).toBe(16 * STD + 15 * MIN);
     expect(w.summe.saldoMs).toBe(15 * MIN);
-    expect(w.summe.urlaub).toBe(2);
+    expect(w.summe.urlaub).toBe(1.5); // 24.12.: halber Tag geschenkt, der Rest ist ½ Urlaubstag
     expect(w.summe.feiertage).toBe(1);
     expect(w.summe.homeoffice).toBe(1);
     expect(w.summe.buero).toBe(1);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baueAblauf, planeNachtrag, planePauseEinfuegen, tageFuerTyp, zeitleistenBereich } from './verlauf';
+import { baueAblauf, planeNachtrag, planePauseEinfuegen, tageFuerTyp, tagMitTyp, urlaubstage, zeitleistenBereich } from './verlauf';
 import { ab, einst, id, iso, sitz, um } from './testhilfe';
 import type { Ticket } from './typen';
 
@@ -117,5 +117,24 @@ describe('Vergessene Pause nachtragen', () => {
       ok: false,
       fehler: 'Die Pause muss nach ihrem Beginn enden.',
     });
+  });
+});
+
+describe('Tagestyp setzen', () => {
+  it('setzt halben Urlaub und entfernt ihn wieder, Ort und Notiz bleiben', () => {
+    const alt = { datum: '2026-12-02', typ: 'arbeit' as const, ort: 'buero' as const, notiz: 'x' };
+    const halb = tagMitTyp(alt, '2026-12-02', 'urlaub', { halb: true });
+    expect(halb).toEqual({ datum: '2026-12-02', typ: 'urlaub', ort: 'buero', notiz: 'x', halb: true });
+    expect(tagMitTyp(halb, '2026-12-02', 'urlaub')).toEqual({ datum: '2026-12-02', typ: 'urlaub', ort: 'buero', notiz: 'x' });
+    expect(tagMitTyp(halb, '2026-12-02', 'krank', { halb: true })).not.toHaveProperty('halb');
+    expect(tagMitTyp(undefined, '2026-12-03', 'arbeit', { ort: 'homeoffice' })).toEqual({ datum: '2026-12-03', typ: 'arbeit', ort: 'homeoffice' });
+  });
+
+  it('zählt Urlaubstage über Weihnachten mit halben Tagen', () => {
+    // 21.–31.12.2026: tageFuerTyp lässt Wochenenden und Feiertage weg, 24. und 31. zählen halb.
+    const tage = tageFuerTyp('2026-12-21', '2026-12-31', 'urlaub', einst());
+    expect(tage).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
+    expect(urlaubstage(tage, false, einst())).toBe(7);
+    expect(urlaubstage(['2026-12-02'], true, einst())).toBe(0.5);
   });
 });

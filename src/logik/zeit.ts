@@ -32,6 +32,18 @@ export function formatKurz(ms: number): string {
   return min < 60 ? `${min} min` : `${formatDauer(min * MIN)} h`;
 }
 
+/** Anzahl Tage, auch halbe: „½ Tag“, „1 Tag“, „1,5 Tage“, „3 Tage“. */
+export function formatTage(n: number): string {
+  if (n === 0.5) return '½ Tag';
+  if (n === 1) return '1 Tag';
+  return `${String(n).replace('.', ',')} Tage`;
+}
+
+/** Zahl mit Komma: 1.5 → „1,5“. */
+export function formatZahl(n: number): string {
+  return String(n).replace('.', ',');
+}
+
 /** Stunden für Sätze: 360 → „6“, 570 → „9:30“. */
 export function formatStunden(min: number): string {
   return min % 60 === 0 ? String(min / 60) : formatDauer(min * MIN);
