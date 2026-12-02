@@ -299,6 +299,12 @@ function Wofuer({ v }: { v: Verteilung }) {
           {v.ticketMedianMs !== null && v.tickets > 1 ? `, typisch ${formatDauer(v.ticketMedianMs)} je Ticket` : ''}.
         </p>
       )}
+      {(v.ticketMs > 0 || v.internMs > 0) && (
+        <p className="neben klein wofuer-tickets">
+          Jede Leistung ist je Tag auf volle 5 Minuten aufgerundet.
+          {v.ueberbuchtMs > 0 && ` Durch die Rundung ist ${formatDauer(v.ueberbuchtMs)} mehr gebucht als gearbeitet.`}
+        </p>
+      )}
     </section>
   );
 }

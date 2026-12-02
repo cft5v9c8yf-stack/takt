@@ -1,9 +1,44 @@
 import type { Sitzung, Ticket } from './typen';
 import { dauer } from './tag';
+import { datumVon } from './zeit';
 
-/** Ticketzeit = Summe aller Sitzungen (7.4). */
+/** Ticketzeit = Summe aller Sitzungen (7.4), minutengenau, so wie die Stoppuhr läuft. */
 export function ticketZeit(sitzungen: Sitzung[], jetzt: number): number {
   return sitzungen.reduce((s, x) => s + dauer(x, jetzt), 0);
+}
+
+/** Leistungen werden auf volle 5 Minuten aufgerundet. */
+export const RUNDUNG_MIN = 5;
+const SCHRITT = RUNDUNG_MIN * 60_000;
+
+/** Auf volle 5 Minuten aufrunden: 41 → 45, 45 → 45, 1 → 5, 0 → 0. */
+export function aufrunden(ms: number): number {
+  return ms > 0 ? Math.ceil(ms / SCHRITT) * SCHRITT : 0;
+}
+
+/**
+ * Gebuchte Zeit je Leistung: Die Sitzungen eines Tickets werden je Tag (Tag ihres Beginns)
+ * zusammengezählt und dann aufgerundet; über mehrere Tage wird die Summe der Tage gebildet.
+ * Arbeitszeit und Pausen rundet die App nie.
+ */
+export function gebuchtJeTicket(sitzungen: Sitzung[], jetzt: number): Map<string, number> {
+  const jeTag = new Map<string, { ticketId: string; ms: number }>();
+  for (const s of sitzungen) {
+    const schluessel = `${s.ticketId}|${datumVon(Date.parse(s.start))}`;
+    const x = jeTag.get(schluessel) ?? { ticketId: s.ticketId, ms: 0 };
+    x.ms += dauer(s, jetzt);
+    jeTag.set(schluessel, x);
+  }
+  const ergebnis = new Map<string, number>();
+  for (const x of jeTag.values()) ergebnis.set(x.ticketId, (ergebnis.get(x.ticketId) ?? 0) + aufrunden(x.ms));
+  return ergebnis;
+}
+
+/** Gebuchte Zeit eines Tickets aus seinen Sitzungen (je Tag aufgerundet). */
+export function gebuchteZeit(sitzungen: Sitzung[], jetzt: number): number {
+  let summe = 0;
+  for (const ms of gebuchtJeTicket(sitzungen, jetzt).values()) summe += ms;
+  return summe;
 }
 
 export function median(werte: number[]): number | null {
@@ -54,7 +89,7 @@ export function kategorieWerte(
 ): { anzahl: number; median: number | null; schnitt: number | null } {
   const zeiten = tickets
     .filter((t) => t.status === 'abgeschlossen' && t.kategorieId === kategorieId)
-    .map((t) => ticketZeit(nachTicket.get(t.id) ?? [], jetzt));
+    .map((t) => gebuchteZeit(nachTicket.get(t.id) ?? [], jetzt));
   return { anzahl: zeiten.length, median: median(zeiten), schnitt: durchschnitt(zeiten) };
 }
 

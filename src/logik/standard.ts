@@ -33,9 +33,27 @@ export function standardKategorien(neueId: () => string): Kategorie[] {
   ];
 }
 
+/** Die Arten interner Leistung, wie Diamant sie führt (Andreas, 02.12.2026). */
+export const LEISTUNGSARTEN = [
+  'Team-Austausche',
+  'Interne Softwareeinführung/Key-User',
+  'Einarbeitung anderer',
+  'Eigene Weiterbildung (fachlich/technisch)',
+  'Unterstützung anderer Bereiche',
+  'Aktuelles & Pflichtinformationen',
+  'Supporter in der Entwicklung',
+  'Interne Softwareentwicklung',
+  'Expertenaustausche',
+  'Fachkoordination',
+  'Technische Störungen',
+];
+
+/** Die Arten, die die App bis 0.17 angelegt hat. */
+export const ALTE_LEISTUNGSARTEN = ['Besprechung', 'Schulung', 'Dokumentation'];
+
 /** Arten interner Leistung, die beim ersten Start angelegt werden. */
 export function standardLeistungsarten(neueId: () => string, ab = 0): Kategorie[] {
-  return ['Besprechung', 'Schulung', 'Dokumentation'].map((name, i) => ({
+  return LEISTUNGSARTEN.map((name, i) => ({
     id: neueId(),
     name,
     reihenfolge: ab + i,

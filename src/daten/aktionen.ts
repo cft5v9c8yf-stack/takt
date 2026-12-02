@@ -1,7 +1,7 @@
 import { db as standardDb, neueId, type StundenbuchDB } from './db';
 import type { Daten } from '../logik/backup';
 import { TABELLEN } from '../logik/backup';
-import { standardEinstellungen, standardKategorien, standardLeistungsarten } from '../logik/standard';
+import { ALTE_LEISTUNGSARTEN, LEISTUNGSARTEN, standardEinstellungen, standardKategorien, standardLeistungsarten } from '../logik/standard';
 import type { Abschnitt, Aenderung, Einstellungen, ObjektArt, Sitzung, Tag, Ticket } from '../logik/typen';
 import { datumVon } from '../logik/zeit';
 import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, type Tabelle } from '../logik/zustand';
@@ -20,6 +20,14 @@ export async function initialisiere(jetzt = Date.now(), db: StundenbuchDB = stan
     if (alle.length > 0 && !alle.some((k) => k.bereich === 'intern')) {
       const ab = Math.max(...alle.map((k) => k.reihenfolge)) + 1;
       await db.kategorien.bulkPut(standardLeistungsarten(neueId, ab));
+    } else if (
+      // Einmalig: die Arten von Diamant ergänzen, die alten Vorgaben ins Archiv (ihre Einträge bleiben).
+      !alle.some((k) => k.bereich === 'intern' && LEISTUNGSARTEN.includes(k.name)) &&
+      alle.some((k) => k.bereich === 'intern' && !k.archiviert && ALTE_LEISTUNGSARTEN.includes(k.name))
+    ) {
+      const ab = Math.max(...alle.map((k) => k.reihenfolge)) + 1;
+      const alt = alle.filter((k) => k.bereich === 'intern' && ALTE_LEISTUNGSARTEN.includes(k.name));
+      await db.kategorien.bulkPut([...alt.map((k) => ({ ...k, archiviert: true })), ...standardLeistungsarten(neueId, ab)]);
     }
     await kontoStartNachziehen(jetzt, db);
   });

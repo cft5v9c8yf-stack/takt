@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { erstloesungsQuote, median, nummerAusText, sitzungenNachTicket, ticketAnteil, ticketZeit, wiederaufnahmen } from './tickets';
+import { aufrunden, erstloesungsQuote, gebuchteZeit, gebuchtJeTicket, median, nummerAusText, sitzungenNachTicket, ticketAnteil, ticketZeit, wiederaufnahmen } from './tickets';
 import { sitz, um } from './testhilfe';
 import type { Ticket } from './typen';
 import { MIN } from './zeit';
@@ -11,6 +11,32 @@ const t = (id: string, ergebnis: Ticket['ergebnis'], status: Ticket['status'] = 
   status,
   ergebnis,
   erstelltAm: '',
+});
+
+describe('Rundung auf volle 5 Minuten', () => {
+  it('rundet auf', () => {
+    expect(aufrunden(41 * MIN)).toBe(45 * MIN);
+    expect(aufrunden(47 * MIN)).toBe(50 * MIN);
+    expect(aufrunden(45 * MIN)).toBe(45 * MIN);
+    expect(aufrunden(1 * MIN)).toBe(5 * MIN);
+    expect(aufrunden(0)).toBe(0);
+  });
+
+  it('zählt die Blöcke eines Tages erst zusammen und rundet dann', () => {
+    expect(gebuchteZeit([sitz('a', D, '08:00', '08:12'), sitz('a', D, '10:00', '10:09')], um(D, '12:00'))).toBe(25 * MIN);
+  });
+
+  it('rundet jeden Tag für sich', () => {
+    const E = '2026-12-02';
+    expect(gebuchteZeit([sitz('a', D, '08:00', '08:12'), sitz('a', E, '10:00', '10:09')], um(E, '12:00'))).toBe(25 * MIN);
+    expect(gebuchteZeit([sitz('a', D, '08:00', '08:06'), sitz('a', E, '10:00', '10:06')], um(E, '12:00'))).toBe(20 * MIN);
+  });
+
+  it('rundet je Leistung', () => {
+    const g = gebuchtJeTicket([sitz('a', D, '08:00', '08:41'), sitz('b', D, '08:41', '09:28')], um(D, '12:00'));
+    expect(g.get('a')).toBe(45 * MIN);
+    expect(g.get('b')).toBe(50 * MIN);
+  });
 });
 
 describe('Ticket-Kennzahlen', () => {

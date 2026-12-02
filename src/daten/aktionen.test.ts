@@ -19,21 +19,36 @@ describe('Datenbank', () => {
     await initialisiere(um(D, '08:00'), db);
     const einst = await db.einstellungen.get('standard');
     expect(einst?.kontoStart).toBe(D);
-    expect(await db.kategorien.count()).toBe(5); // 2 für Tickets, 3 Arten interner Leistung
+    expect(await db.kategorien.count()).toBe(13); // 2 für Tickets, 11 Arten interner Leistung
   });
 
   it('legt die Arten interner Leistung an, auch bei älteren Daten', async () => {
-    expect((await db.kategorien.orderBy('reihenfolge').toArray()).filter((k) => k.bereich === 'intern').map((k) => k.name)).toEqual([
-      'Besprechung',
-      'Schulung',
-      'Dokumentation',
-    ]);
+    const intern = (await db.kategorien.orderBy('reihenfolge').toArray()).filter((k) => k.bereich === 'intern').map((k) => k.name);
+    expect(intern).toHaveLength(11);
+    expect(intern[0]).toBe('Team-Austausche');
+    expect(intern[10]).toBe('Technische Störungen');
     // Ältere Daten ohne interne Arten: beim nächsten Start ergänzt, nur einmal.
     const alt = new StundenbuchDB(`test-alt-${n}`);
     await alt.kategorien.bulkPut([{ id: 'k1', name: 'Bedienung', reihenfolge: 0, archiviert: false }]);
     await initialisiere(um(D, '07:00'), alt);
     await initialisiere(um(D, '08:00'), alt);
-    expect((await alt.kategorien.toArray()).filter((k) => k.bereich === 'intern')).toHaveLength(3);
+    expect((await alt.kategorien.toArray()).filter((k) => k.bereich === 'intern')).toHaveLength(11);
+  });
+
+  it('ersetzt die alten Vorgaben einmalig durch die Arten von Diamant', async () => {
+    const alt = new StundenbuchDB(`test-vorgaben-${n}`);
+    await alt.kategorien.bulkPut([
+      { id: 'k1', name: 'Bedienung', reihenfolge: 0, archiviert: false },
+      { id: 'b', name: 'Besprechung', reihenfolge: 1, archiviert: false, bereich: 'intern' },
+      { id: 's', name: 'Schulung', reihenfolge: 2, archiviert: false, bereich: 'intern' },
+      { id: 'd', name: 'Dokumentation', reihenfolge: 3, archiviert: false, bereich: 'intern' },
+    ]);
+    await initialisiere(um(D, '07:00'), alt);
+    await initialisiere(um(D, '08:00'), alt);
+    const intern = (await alt.kategorien.toArray()).filter((k) => k.bereich === 'intern');
+    expect(intern.filter((k) => !k.archiviert)).toHaveLength(11);
+    // Die alten bleiben im Archiv, damit ältere Einträge ihren Namen behalten.
+    expect(intern.filter((k) => k.archiviert).map((k) => k.id).sort()).toEqual(['b', 'd', 's']);
   });
 
   it('lässt das Konto erst mit dem ersten Eintrag beginnen', async () => {

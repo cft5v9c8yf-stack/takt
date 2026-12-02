@@ -1318,3 +1318,30 @@ a.knopf {
 .typisch p {
   margin: 6px 0 0;
 }
+
+/* Verlauf: gebuchte Leistungen eines Tages, auf 5 Minuten aufgerundet */
+.gebucht {
+  display: grid;
+  gap: 8px;
+}
+.gebucht-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.gebucht-liste li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+.gebucht-liste .gebucht-summe {
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+}
+.gebucht p {
+  margin: 0;
+}

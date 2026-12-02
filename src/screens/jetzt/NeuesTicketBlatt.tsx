@@ -34,7 +34,9 @@ export function NeuesTicketBlatt({
   const [nummer, setNummer] = useState('');
   const [kategorieId, setKategorieId] = useState<string | null>(lage.letzteKategorieId ?? null);
   const [leistungsartId, setLeistungsartId] = useState<string | null>(
-    lage.letzteLeistungsartId ?? kategorienFuer(g.kategorien, 'intern').find((k) => !k.archiviert)?.id ?? null,
+    kategorienFuer(g.kategorien, 'intern').find((k) => k.id === lage.letzteLeistungsartId && !k.archiviert)?.id ??
+      kategorienFuer(g.kategorien, 'intern').find((k) => !k.archiviert)?.id ??
+      null,
   );
   const [stichwort, setStichwort] = useState('');
   const [mitStichwort, setMitStichwort] = useState(false);

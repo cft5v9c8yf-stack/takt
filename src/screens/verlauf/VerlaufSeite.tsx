@@ -6,6 +6,8 @@ import { useLive, useUhr, type Grunddaten } from '../../daten/hooks';
 import { summe, uebersichtFuer } from '../../logik/konto';
 import { sollPrognose } from '../../logik/prognose';
 import { tagesArtText, type TagesUebersicht } from '../../logik/tag';
+import { taetigkeitName } from '../../logik/taetigkeit';
+import { gebuchtJeTicket, RUNDUNG_MIN } from '../../logik/tickets';
 import { ORT_TEXT, type Sitzung, type Ticket } from '../../logik/typen';
 import { baueAblauf, type AblaufEintrag } from '../../logik/verlauf';
 import {
@@ -169,6 +171,13 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         )}
       </section>
 
+      <Gebucht
+        gebucht={gebuchtJeTicket(sitzungen, jetzt)}
+        tickets={tagesTickets?.tickets ?? new Map()}
+        nettoMs={tag.nettoMs}
+        name={(t) => taetigkeitName(t, g.kategorien)}
+      />
+
       <section className="letzte-tage" aria-labelledby="letzte-titel">
         <h2 id="letzte-titel" className="abschnitt-titel">
           Letzte Wochen
@@ -327,5 +336,50 @@ function TagZeile({
         <IconPfeilRechts groesse={16} />
       </a>
     </li>
+  );
+}
+
+/** Was an diesem Tag gebucht ist: jede Leistung auf volle 5 Minuten aufgerundet. */
+function Gebucht({
+  gebucht,
+  tickets,
+  nettoMs,
+  name,
+}: {
+  gebucht: Map<string, number>;
+  tickets: Map<string, Ticket>;
+  nettoMs: number;
+  name: (t: Ticket) => string;
+}) {
+  const zeilen = [...gebucht]
+    .map(([id, ms]) => ({ ticket: tickets.get(id), ms }))
+    .filter((z): z is { ticket: Ticket; ms: number } => !!z.ticket);
+  if (zeilen.length === 0) return null;
+  const summe = zeilen.reduce((a, z) => a + z.ms, 0);
+  const mehr = summe - nettoMs;
+  return (
+    <section className="gebucht" aria-labelledby="gebucht-titel">
+      <h2 id="gebucht-titel" className="abschnitt-titel">
+        Gebucht
+      </h2>
+      <ul className="gebucht-liste">
+        {zeilen.map((z) => (
+          <li key={z.ticket.id}>
+            <span>{name(z.ticket)}</span>
+            <span className="zahl">{formatDauer(z.ms)}</span>
+          </li>
+        ))}
+        {zeilen.length > 1 && (
+          <li className="gebucht-summe">
+            <span>Zusammen</span>
+            <span className="zahl">{formatDauer(summe)}</span>
+          </li>
+        )}
+      </ul>
+      <p className="neben klein">
+        Jede Leistung ist auf volle {RUNDUNG_MIN} Minuten aufgerundet.
+        {mehr > 0 && ` Durch die Rundung ist ${formatDauer(mehr)} mehr gebucht als gearbeitet.`}
+      </p>
+    </section>
   );
 }

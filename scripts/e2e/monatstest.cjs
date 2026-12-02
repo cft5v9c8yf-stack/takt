@@ -74,7 +74,7 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
     await zu(datum, plus(start, 90)); await fertig('Gelöst');
     ticketMin += 40 + 25 + 15;
     // Mo und Mi: Besprechung 30 min um 10:00
-    if (wd === 1 || wd === 3) { await zu(datum, '10:00'); await intern('Besprechung'); await zu(datum, '10:30'); await fertig(null); internMin += 30; }
+    if (wd === 1 || wd === 3) { await zu(datum, '10:00'); await intern('Team-Austausche'); await zu(datum, '10:30'); await fertig(null); internMin += 30; }
     // Mittag: Di 45 min, Fr zwei Pausen à 15, sonst 30; Mi läuft ein Ticket in die Pause hinein
     if (wd === 3) { await zu(datum, '11:40'); await ticket(String(+nr + 2)); ticketMin += 20; }
     if (wd === 5) { await zu(datum, '10:00'); await pause(); await zu(datum, '10:15'); await weiter(); pauseMin += 15; }
@@ -82,7 +82,7 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
     await zu(datum, '12:00'); await pause(); await zu(datum, plus('12:00', mittag)); await weiter(); pauseMin += mittag;
     if (wd === 3) { await zu(datum, '13:00'); await fertig('Wartet auf Kunde'); ticketMin += 13 * 60 - hm(plus('12:00', mittag)); }
     // Nachmittag: Ticket C bis Feierabend (ruht danach), Do Schulung 1 h
-    if (wd === 4) { await zu(datum, '13:00'); await intern('Schulung'); await zu(datum, '14:00'); await fertig(null); internMin += 60; }
+    if (wd === 4) { await zu(datum, '13:00'); await intern('Eigene Weiterbildung (fachlich/technisch)'); await zu(datum, '14:00'); await fertig(null); internMin += 60; }
     const cStart = '14:15';
     await zu(datum, cStart); await ticket(String(+nr + 2));
     const ende = plus('16:00', (i % 5) * 10);

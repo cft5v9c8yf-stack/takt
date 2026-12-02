@@ -47,6 +47,18 @@ describe('Verteilung', () => {
     ]);
     expect(v.tickets).toBe(2);
     expect(v.ticketMedianMs).toBe(30 * MIN); // a: 50 min, c: 10 min → Median 30
+    expect(v.ueberbuchtMs).toBe(0);
+  });
+
+  it('rundet jede Leistung je Tag auf 5 Minuten und nennt, was mehr gebucht ist', () => {
+    const tickets = new Map([['a', t('a')], ['b', t('b')], ['i', t('i', 'intern', 'b')]]);
+    // 41 + 47 + 12 Minuten gearbeitet, gebucht 45 + 50 + 15 = 110 Minuten
+    const sitzungen = [sitz('a', D, '08:00', '08:41'), sitz('b', D, '08:41', '09:28'), sitz('i', D, '09:28', '09:40')];
+    const v = verteilung(sitzungen, tickets, kategorien, 100 * MIN, um(D, '18:00'));
+    expect(v.ticketMs).toBe(95 * MIN);
+    expect(v.internMs).toBe(15 * MIN);
+    expect(v.sonstigesMs).toBe(0);
+    expect(v.ueberbuchtMs).toBe(10 * MIN);
   });
 });
 

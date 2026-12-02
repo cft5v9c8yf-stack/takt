@@ -1,8 +1,7 @@
 import { summe, uebersichten, type Rohdaten, type Summe } from './konto';
 import type { Kontext, TagesUebersicht } from './tag';
-import { median } from './tickets';
+import { gebuchtJeTicket, median } from './tickets';
 import type { Kategorie, Sitzung, Ticket } from './typen';
-import { dauer } from './tag';
 import { monatName, montagDerWoche, plusTage, tageImMonat } from './zeit';
 
 export type Zeitraum = 'tag' | 'woche' | 'monat' | 'jahr';
@@ -19,11 +18,14 @@ export interface Verteilung {
   tickets: number;
   /** Typische Zeit je Ticket im Zeitraum (Median). */
   ticketMedianMs: number | null;
+  /** So viel mehr ist durch die Rundung gebucht als gearbeitet (sonst 0). */
+  ueberbuchtMs: number;
 }
 
 /**
  * Wofür die Arbeitszeit eines Zeitraums verwendet wurde: Tickets, interne Leistung,
- * Sonstiges. Ticketzeiten zählen zum Tag ihres Beginns, wie die Arbeitszeit.
+ * Sonstiges. Ticketzeiten zählen zum Tag ihres Beginns, wie die Arbeitszeit, und sind je Tag
+ * auf volle 5 Minuten aufgerundet.
  */
 export function verteilung(
   sitzungen: Sitzung[],
@@ -35,18 +37,17 @@ export function verteilung(
   let ticketMs = 0;
   let internMs = 0;
   const jeArt = new Map<string, number>();
-  const jeTicket = new Map<string, number>();
-  for (const s of sitzungen) {
-    const t = tickets.get(s.ticketId);
+  const jeTicket: number[] = [];
+  for (const [id, ms] of gebuchtJeTicket(sitzungen, jetzt)) {
+    const t = tickets.get(id);
     if (!t) continue;
-    const d = dauer(s, jetzt);
     if (t.art === 'intern') {
-      internMs += d;
+      internMs += ms;
       const name = kategorien.find((k) => k.id === t.kategorieId)?.name ?? 'Ohne Art';
-      jeArt.set(name, (jeArt.get(name) ?? 0) + d);
+      jeArt.set(name, (jeArt.get(name) ?? 0) + ms);
     } else {
-      ticketMs += d;
-      jeTicket.set(t.id, (jeTicket.get(t.id) ?? 0) + d);
+      ticketMs += ms;
+      jeTicket.push(ms);
     }
   }
   return {
@@ -55,8 +56,9 @@ export function verteilung(
     internMs,
     sonstigesMs: Math.max(0, nettoMs - ticketMs - internMs),
     internJeArt: [...jeArt].map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms || a.name.localeCompare(b.name)),
-    tickets: jeTicket.size,
-    ticketMedianMs: median([...jeTicket.values()]),
+    tickets: jeTicket.length,
+    ticketMedianMs: median(jeTicket),
+    ueberbuchtMs: Math.max(0, ticketMs + internMs - nettoMs),
   };
 }
 
@@ -114,11 +116,11 @@ export function ticketStatistik(
   jetzt: number,
 ): TicketStatistik {
   const jeTicket = new Map<string, { ms: number; anzahl: number }>();
+  const gebucht = gebuchtJeTicket(sitzungen, jetzt);
   for (const s of sitzungen) {
     const t = tickets.get(s.ticketId);
     if (!t || t.art === 'intern') continue;
-    const x = jeTicket.get(t.id) ?? { ms: 0, anzahl: 0 };
-    x.ms += dauer(s, jetzt);
+    const x = jeTicket.get(t.id) ?? { ms: gebucht.get(t.id) ?? 0, anzahl: 0 };
     x.anzahl += 1;
     jeTicket.set(t.id, x);
   }
