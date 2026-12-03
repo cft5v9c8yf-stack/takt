@@ -3,6 +3,7 @@ import { useEffect, useState, type DependencyList } from 'react';
 import { db } from './db';
 import type { Abschnitt, Einstellungen, Kategorie, Sitzung, Tag, Ticket } from '../logik/typen';
 import { gebuchtJeTicket, median, ticketZeit } from '../logik/tickets';
+import { plusTage, zeitpunkt } from '../logik/zeit';
 
 /**
  * Beobachtet eine Abfrage. Ändert sich die Datenbank (auch in einem anderen Tab),
@@ -135,4 +136,15 @@ export function useTypisch(ticket: Ticket | undefined): { medianMs: number; anza
     const m = median([...gebuchtJeTicket(sitzungen, Date.now()).values()]);
     return m === null ? null : { medianMs: m, anzahl: fertig.length };
   }, [kategorieId]);
+}
+
+/** Die Ticketzeiten, die an einem Tag begonnen haben, mit ihren Tickets. */
+export function useTagesLeistungen(datum: string): { sitzungen: Sitzung[]; tickets: Map<string, Ticket> } | undefined {
+  return useLive(async () => {
+    const von = new Date(zeitpunkt(datum)).toISOString();
+    const bis = new Date(zeitpunkt(plusTage(datum, 1))).toISOString();
+    const sitzungen = await db.sitzungen.where('start').between(von, bis, true, false).toArray();
+    const tickets = await db.tickets.bulkGet([...new Set(sitzungen.map((s) => s.ticketId))]);
+    return { sitzungen, tickets: new Map(tickets.filter((t): t is Ticket => !!t).map((t) => [t.id, t])) };
+  }, [datum]);
 }

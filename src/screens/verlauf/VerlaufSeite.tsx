@@ -10,6 +10,7 @@ import { taetigkeitName } from '../../logik/taetigkeit';
 import { gebuchtJeTicket, RUNDUNG_MIN } from '../../logik/tickets';
 import { ORT_TEXT, type Sitzung, type Ticket } from '../../logik/typen';
 import { baueAblauf, type AblaufEintrag } from '../../logik/verlauf';
+import { offeneZeit } from '../../logik/verteilen';
 import {
   formatDauer,
   formatSaldo,
@@ -27,6 +28,7 @@ import { IconPfeilLinks, IconPfeilRechts } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
 import { BearbeitenBlatt } from './BearbeitenBlatt';
 import { NachtragenBlatt, type NachtragArt } from './NachtragenBlatt';
+import { VerteilenBlatt } from './VerteilenBlatt';
 import { Zeitleiste } from './Zeitleiste';
 import { OrtUmschalter } from '../../ui/OrtUmschalter';
 
@@ -36,6 +38,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
   const datum = gewaehlt && gewaehlt <= heute ? gewaehlt : heute;
   const [bearbeiten, setBearbeiten] = useState<AblaufEintrag | null>(null);
   const [nachtragen, setNachtragen] = useState<{ datum: string; art: NachtragArt } | null>(null);
+  const [verteilen, setVerteilen] = useState(false);
   const [anzahlTage, setAnzahlTage] = useState(21);
 
   // Ticketzeiten, die an diesem Tag begonnen haben, mit ihren Tickets.
@@ -130,7 +133,9 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         gebucht={gebuchtJeTicket(sitzungen, jetzt)}
         tickets={tagesTickets?.tickets ?? new Map()}
         nettoMs={tag.nettoMs}
+        offenMs={tagesTickets ? offeneZeit(tag.nettoMs, sitzungen, jetzt) : 0}
         name={(t) => taetigkeitName(t, g.kategorien)}
+        onVerteilen={() => setVerteilen(true)}
       />
 
       <section className="ablauf" aria-labelledby="ablauf-titel">
@@ -235,6 +240,9 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
 
       {bearbeiten && (
         <BearbeitenBlatt g={g} eintrag={bearbeiten} sitzungenDesTages={sitzungen} onSchliessen={() => setBearbeiten(null)} />
+      )}
+      {verteilen && (
+        <VerteilenBlatt g={g} datum={datum} onSchliessen={() => setVerteilen(false)} />
       )}
       {nachtragen && (
         <NachtragenBlatt g={g} datum={nachtragen.datum} art={nachtragen.art} onSchliessen={() => setNachtragen(null)} />
@@ -347,17 +355,21 @@ function Gebucht({
   gebucht,
   tickets,
   nettoMs,
+  offenMs,
   name,
+  onVerteilen,
 }: {
   gebucht: Map<string, number>;
   tickets: Map<string, Ticket>;
   nettoMs: number;
+  offenMs: number;
   name: (t: Ticket) => string;
+  onVerteilen: () => void;
 }) {
   const zeilen = [...gebucht]
     .map(([id, ms]) => ({ ticket: tickets.get(id), ms }))
     .filter((z): z is { ticket: Ticket; ms: number } => !!z.ticket);
-  if (zeilen.length === 0) return null;
+  if (zeilen.length === 0 && offenMs < 60_000) return null;
   const summe = zeilen.reduce((a, z) => a + z.ms, 0);
   const mehr = summe - nettoMs;
   return (
@@ -365,6 +377,12 @@ function Gebucht({
       <h2 id="gebucht-titel" className="abschnitt-titel">
         Gebucht
       </h2>
+      {offenMs >= 60_000 && zeilen.length > 0 && (
+        <div className="offen-balken" aria-hidden="true">
+          <span className="ob-verteilt" style={{ flexGrow: summe }} />
+          <span className="schraffur" style={{ flexGrow: offenMs }} />
+        </div>
+      )}
       <ul className="gebucht-liste">
         {zeilen.map((z) => (
           <li key={z.ticket.id}>
@@ -379,10 +397,27 @@ function Gebucht({
           </li>
         )}
       </ul>
-      <p className="neben klein">
-        Jede Leistung ist auf volle {RUNDUNG_MIN} Minuten aufgerundet. Im Ablauf darunter stehen die genauen Zeiten.
-        {mehr > 0 && ` Durch die Rundung ist ${formatDauer(mehr)} mehr gebucht als gearbeitet.`}
-      </p>
+      {offenMs >= 60_000 && (
+        <>
+          <div className="offen-zeile">
+            <span className="schraffur" aria-hidden="true" />
+            <div className="oz-text">
+              <div>Noch nicht zugeordnet</div>
+              <div className="neben klein">von {formatDauer(nettoMs)} Arbeitszeit</div>
+            </div>
+            <span className="oz-wert zahl">{formatDauer(offenMs)}</span>
+          </div>
+          <button type="button" className="textknopf" onClick={onVerteilen}>
+            Offene Zeit verteilen
+          </button>
+        </>
+      )}
+      {zeilen.length > 0 && (
+        <p className="neben klein">
+          Jede Leistung ist auf volle {RUNDUNG_MIN} Minuten aufgerundet. Im Ablauf darunter stehen die genauen Zeiten.
+          {mehr > 0 && ` Durch die Rundung ist ${formatDauer(mehr)} mehr gebucht als gearbeitet.`}
+        </p>
+      )}
     </section>
   );
 }

@@ -8,7 +8,9 @@ import { versFuer } from '../../inhalt/verse';
 import { leseZwischenablage } from '../../app/zwischenablage';
 import { begruessung, useRechnung } from '../../app/rechnung';
 import { href } from '../../app/route';
-import { useTicketLage, useTypisch, useUhr, zeitVon, type Grunddaten, type TicketLage } from '../../daten/hooks';
+import { useTagesLeistungen, useTicketLage, useTypisch, useUhr, zeitVon, type Grunddaten, type TicketLage } from '../../daten/hooks';
+import { offeneZeit } from '../../logik/verteilen';
+import { VerteilenBlatt } from '../verlauf/VerteilenBlatt';
 import { woche } from '../../logik/konto';
 import { hinweise, minutenText } from '../../logik/pause';
 import { sollPrognose, type Prognose } from '../../logik/prognose';
@@ -39,13 +41,14 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const { heute, roh, kontext, offenerAbschnitt } = useRechnung(g, jetzt);
   const tickets = useTicketLage();
   const { ausfuehren, melden } = useStempel();
-  const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig'>(null);
+  const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig' | 'verteilen'>(null);
   // Die Wahl gilt nur für den Tag, an dem sie getroffen wurde (die App kann über Nacht offen bleiben).
   const [ortWahlTag, setOrtWahlTag] = useState<{ datum: string; ort: Ort } | null>(null);
   const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
   const [nochAmArbeiten, setNochAmArbeiten] = useState(false);
 
   const typisch = useTypisch(tickets?.laufendesTicket);
+  const leistungen = useTagesLeistungen(heute);
   // Tastenkürzel am PC: Leertaste Pause/Weiter, T Ticket, I interne Leistung, F fertig (Esc schließt Blätter).
   const tasten = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
@@ -127,6 +130,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
 
   const blaetter = (
     <>
+      {blatt === 'verteilen' && <VerteilenBlatt g={g} datum={heute} onSchliessen={() => setBlatt(null)} />}
       {(blatt === 'ticket' || blatt === 'intern') && (
         <NeuesTicketBlatt
           g={g}
@@ -190,6 +194,9 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
           </p>
         ) : (
           <VorStart tag={tag} p={prognose} />
+        )}
+        {tag.gestempelt && leistungen && (
+          <OffeneZeit offenMs={offeneZeit(tag.nettoMs, leistungen.sitzungen, jetzt)} onVerteilen={() => setBlatt('verteilen')} />
         )}
         <Tagesvers datum={heute} />
         <div className="motiv">
@@ -618,3 +625,19 @@ function prognoseText(p: Prognose, tag: TagesUebersicht, inPause: boolean): stri
 }
 
 export type { Zustand };
+
+/** Nach dem Feierabend: Arbeitszeit, die noch keiner Leistung gehört (ab 5 Minuten). */
+function OffeneZeit({ offenMs, onVerteilen }: { offenMs: number; onVerteilen: () => void }) {
+  if (offenMs < 5 * 60_000) return null;
+  return (
+    <section className="karte offen-karte stapel" aria-labelledby="offen-titel">
+      <h2 id="offen-titel" className="karte-titel">
+        {formatDauer(offenMs)} noch nicht zugeordnet
+      </h2>
+      <p className="neben klein">Diese Zeit gehört noch zu keinem Ticket und keiner internen Leistung.</p>
+      <button type="button" className="knopf knopf-haupt" onClick={onVerteilen}>
+        Offene Zeit verteilen
+      </button>
+    </section>
+  );
+}
