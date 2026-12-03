@@ -30,7 +30,9 @@ export function gebuchtJeTicket(sitzungen: Sitzung[], jetzt: number): Map<string
     jeTag.set(schluessel, x);
   }
   const ergebnis = new Map<string, number>();
-  for (const x of jeTag.values()) ergebnis.set(x.ticketId, (ergebnis.get(x.ticketId) ?? 0) + aufrunden(x.ms));
+  // Erst auf ganze Minuten wie die Anzeige (ein laufendes Ticket zählt sonst Sekunden mit), dann aufrunden.
+  for (const x of jeTag.values())
+    ergebnis.set(x.ticketId, (ergebnis.get(x.ticketId) ?? 0) + aufrunden(Math.floor(x.ms / 60_000) * 60_000));
   return ergebnis;
 }
 

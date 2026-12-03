@@ -126,6 +126,13 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         />
       )}
 
+      <Gebucht
+        gebucht={gebuchtJeTicket(sitzungen, jetzt)}
+        tickets={tagesTickets?.tickets ?? new Map()}
+        nettoMs={tag.nettoMs}
+        name={(t) => taetigkeitName(t, g.kategorien)}
+      />
+
       <section className="ablauf" aria-labelledby="ablauf-titel">
         <h2 id="ablauf-titel" className="abschnitt-titel">
           Ablauf
@@ -170,13 +177,6 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
           </button>
         )}
       </section>
-
-      <Gebucht
-        gebucht={gebuchtJeTicket(sitzungen, jetzt)}
-        tickets={tagesTickets?.tickets ?? new Map()}
-        nettoMs={tag.nettoMs}
-        name={(t) => taetigkeitName(t, g.kategorien)}
-      />
 
       <section className="letzte-tage" aria-labelledby="letzte-titel">
         <h2 id="letzte-titel" className="abschnitt-titel">
@@ -377,7 +377,7 @@ function Gebucht({
         )}
       </ul>
       <p className="neben klein">
-        Jede Leistung ist auf volle {RUNDUNG_MIN} Minuten aufgerundet.
+        Jede Leistung ist auf volle {RUNDUNG_MIN} Minuten aufgerundet. Im Ablauf darunter stehen die genauen Zeiten.
         {mehr > 0 && ` Durch die Rundung ist ${formatDauer(mehr)} mehr gebucht als gearbeitet.`}
       </p>
     </section>

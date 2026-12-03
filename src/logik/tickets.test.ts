@@ -26,6 +26,11 @@ describe('Rundung auf volle 5 Minuten', () => {
     expect(gebuchteZeit([sitz('a', D, '08:00', '08:12'), sitz('a', D, '10:00', '10:09')], um(D, '12:00'))).toBe(25 * MIN);
   });
 
+  it('zählt bei einem laufenden Ticket nur ganze Minuten', () => {
+    // 19 Minuten fertig, 6 Minuten und 30 Sekunden laufen: 25 Minuten, gebucht 0:25
+    expect(gebuchteZeit([sitz('a', D, '09:30', '09:49'), sitz('a', D, '09:56', null)], um(D, '10:02') + 30_000)).toBe(25 * MIN);
+  });
+
   it('rundet jeden Tag für sich', () => {
     const E = '2026-12-02';
     expect(gebuchteZeit([sitz('a', D, '08:00', '08:12'), sitz('a', E, '10:00', '10:09')], um(E, '12:00'))).toBe(25 * MIN);
