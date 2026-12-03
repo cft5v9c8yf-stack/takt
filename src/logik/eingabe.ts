@@ -9,7 +9,11 @@ const zwei = (n: number) => String(n).padStart(2, '0');
 
 /** Anzeige einer Uhrzeit während des Tippens. */
 export function zeitAnzeige(roh: string): string {
-  if (/[:.,]/.test(roh)) return roh.replace(/[^\d:.,]/g, '').slice(0, 5);
+  // Ein selbst getippter Trenner („8:3“ am PC) bleibt, solange davor und danach höchstens zwei
+  // Ziffern stehen. Sonst ist es der Doppelpunkt der App, und die Ziffern werden neu gesetzt:
+  // „1:21“ und dann „0“ wird „12:10“, nicht „1:210“.
+  const getippt = /^(\d{0,2})[:.,](\d{0,2})$/.exec(roh.replace(/[^\d:.,]/g, ''));
+  if (getippt) return `${getippt[1]}:${getippt[2]}`;
   const z = nurZiffern(roh).slice(0, 4);
   if (z.length <= 2) return z;
   return `${z.slice(0, z.length - 2)}:${z.slice(-2)}`;

@@ -10,6 +10,15 @@ describe('Uhrzeit tippen', () => {
     expect(zeitAnzeige('16305')).toBe('16:30');
     expect(zeitAnzeige('16:3')).toBe('16:3');
   });
+  it('setzt den Doppelpunkt beim Weitertippen neu', () => {
+    // Ziffer für Ziffer, wie auf dem iPhone: Das Feld bekommt jeweils die Anzeige plus die neue Ziffer.
+    const tippe = (ziffern: string) => [...ziffern].reduce((anzeige, z) => zeitAnzeige(anzeige + z), '');
+    expect(tippe('1210')).toBe('12:10');
+    expect(tippe('1630')).toBe('16:30');
+    expect(tippe('745')).toBe('7:45');
+    expect(tippe('0815')).toBe('08:15');
+    expect(leseZeit(tippe('1210'))).toBe('12:10');
+  });
   it('liest auch kurze Eingaben', () => {
     expect(leseZeit('8')).toBe('08:00');
     expect(leseZeit('16')).toBe('16:00');
