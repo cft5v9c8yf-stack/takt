@@ -8,6 +8,7 @@ import { nummerAusText, passtMuster, ticketZeit } from '../../logik/tickets';
 import type { TaetigkeitArt } from '../../logik/typen';
 import { formatDauer } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
+import { ZeitFeld } from '../../ui/Felder';
 import { Ziffernblock } from '../../ui/Ziffernblock';
 
 /**
@@ -31,7 +32,11 @@ export function NeuesTicketBlatt({
   onSchliessen: () => void;
   onStarten: (art: TaetigkeitArt, nummer: string, kategorieId: string | null, stichwort: string) => void;
   /** Interne Leistung mit fester Dauer eintragen; gibt einen Satz zurück, wenn es nicht geht. */
-  onEintragen: (kategorieId: string | null, stichwort: string, minuten: number) => Promise<string | null>;
+  onEintragen: (
+    kategorieId: string | null,
+    stichwort: string,
+    zeit: { minuten: number } | { von: string; bis: string },
+  ) => Promise<string | null>;
 }) {
   const jetzt = useUhr();
   const [art, setArt] = useState<TaetigkeitArt>(start);
@@ -47,8 +52,10 @@ export function NeuesTicketBlatt({
   const [vorschlag, setVorschlag] = useState<string | null>(null);
   const [touch] = useState(istTouch);
   // Interne Leistung: jetzt starten oder eine Dauer eintragen.
-  const [mitDauer, setMitDauer] = useState(false);
+  const [wie, setWie] = useState<'starten' | 'dauer' | 'zeit'>('starten');
   const [dauerRoh, setDauerRoh] = useState('');
+  const [von, setVon] = useState('');
+  const [bis, setBis] = useState('');
   const [fehler, setFehler] = useState<string | null>(null);
   const muster = g.einst.ticketMuster;
 
@@ -90,13 +97,19 @@ export function NeuesTicketBlatt({
     (k) => !k.archiviert || k.id === auswahl,
   );
 
-  const eintragen = intern && mitDauer;
+  const eintragen = intern && wie === 'dauer';
+  const vonBis = intern && wie === 'zeit';
   const minuten = leseDauer(dauerRoh);
 
   const starten = async () => {
     if (eintragen) {
       if (minuten === null) return;
-      setFehler(await onEintragen(auswahl, stichwort, minuten));
+      setFehler(await onEintragen(auswahl, stichwort, { minuten }));
+      return;
+    }
+    if (vonBis) {
+      if (!von || !bis) return;
+      setFehler(await onEintragen(auswahl, stichwort, { von, bis }));
       return;
     }
     if (gueltig && !laeuftSchon) onStarten(art, n, auswahl, stichwort);
@@ -191,13 +204,26 @@ export function NeuesTicketBlatt({
         )}
 
         {intern && (
-          <div className="umschalter" role="group" aria-label="Starten oder Dauer eintragen">
-            <button type="button" aria-pressed={!mitDauer} onClick={() => setMitDauer(false)}>
-              Jetzt starten
-            </button>
-            <button type="button" aria-pressed={mitDauer} onClick={() => setMitDauer(true)}>
-              Dauer eintragen
-            </button>
+          <div className="umschalter" role="group" aria-label="Starten oder eintragen">
+            {(
+              [
+                ['starten', 'Starten'],
+                ['dauer', 'Dauer'],
+                ['zeit', 'Von – bis'],
+              ] as const
+            ).map(([w, text]) => (
+              <button
+                key={w}
+                type="button"
+                aria-pressed={wie === w}
+                onClick={() => {
+                  setWie(w);
+                  setFehler(null);
+                }}
+              >
+                {text}
+              </button>
+            ))}
           </div>
         )}
 
@@ -238,9 +264,26 @@ export function NeuesTicketBlatt({
             <p className="neben klein">Die Zeit endet jetzt oder vor dem Ticket, das gerade läuft.</p>
           </div>
         )}
+        {vonBis && (
+          <div className="zeitpaar">
+            <label className="feld">
+              <span>Von</span>
+              <ZeitFeld className="eingabe zeit-gross" value={von} onChange={(v) => (setVon(v), setFehler(null))} />
+            </label>
+            <label className="feld">
+              <span>Bis</span>
+              <ZeitFeld className="eingabe zeit-gross" value={bis} onChange={(v) => (setBis(v), setFehler(null))} />
+            </label>
+          </div>
+        )}
         {fehler && <p className="fehler">{fehler}</p>}
 
-        {eintragen ? (
+        {vonBis ? (
+          <button type="button" className="knopf knopf-haupt" disabled={!von || !bis} onClick={starten}>
+            <span className="punkt punkt-intern" aria-hidden="true" />
+            {von && bis ? `${uhr(von)} bis ${uhr(bis)} eintragen` : 'Zeit eintragen'}
+          </button>
+        ) : eintragen ? (
           <button type="button" className="knopf knopf-haupt" disabled={minuten === null} onClick={starten}>
             <span className="punkt punkt-intern" aria-hidden="true" />
             {minuten === null ? 'Dauer eintragen' : `${dauerText(minuten)} eintragen`}
@@ -264,3 +307,6 @@ function dauerText(min: number): string {
   const minuten = m === 0 ? '' : m === 1 ? '1 Minute' : `${m} Minuten`;
   return [stunden, minuten].filter(Boolean).join(' ');
 }
+
+/** „08:15“ → „8:15“ */
+export const uhr = (hhmm: string) => hhmm.replace(/^0(?=\d:)/, '');

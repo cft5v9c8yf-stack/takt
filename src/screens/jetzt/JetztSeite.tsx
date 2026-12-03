@@ -29,7 +29,7 @@ import { HenochMotiv } from '../../ui/HenochMotiv';
 import { IconZahnrad } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
 import { OrtUmschalter } from '../../ui/OrtUmschalter';
-import { NeuesTicketBlatt } from './NeuesTicketBlatt';
+import { NeuesTicketBlatt, uhr } from './NeuesTicketBlatt';
 import { TicketFertigBlatt } from './TicketFertigBlatt';
 import { VergessenBlatt } from './VergessenBlatt';
 import { HeuteListe } from './HeuteListe';
@@ -141,16 +141,20 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             );
             if (ok) setBlatt(null);
           }}
-          onEintragen={async (kategorieId, stichwort, minuten) => {
+          onEintragen={async (kategorieId, stichwort, zeit) => {
             try {
-              const nein = await leistungEintragen({ kategorieId, stichwort, minuten });
+              const nein = await leistungEintragen({ kategorieId, stichwort, ...zeit });
               if (nein) return nein;
             } catch (e) {
               console.error(e);
               return 'Das ließ sich nicht speichern.';
             }
             const name = g.kategorien.find((k) => k.id === kategorieId)?.name ?? 'Interne Leistung';
-            melden(`${name} mit ${dauerText(minuten * 60000)} eingetragen.`);
+            melden(
+              'minuten' in zeit
+                ? `${name} mit ${dauerText(zeit.minuten * 60000)} eingetragen.`
+                : `${name} von ${uhr(zeit.von)} bis ${uhr(zeit.bis)} eingetragen.`,
+            );
             setBlatt(null);
             return null;
           }}

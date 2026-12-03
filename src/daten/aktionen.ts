@@ -4,6 +4,7 @@ import { TABELLEN } from '../logik/backup';
 import { ALTE_LEISTUNGSARTEN, LEISTUNGSARTEN, standardEinstellungen, standardKategorien, standardLeistungsarten } from '../logik/standard';
 import type { Abschnitt, Aenderung, Einstellungen, ObjektArt, Sitzung, Tag, Ticket } from '../logik/typen';
 import { platzFuerLeistung } from '../logik/eintragen';
+import { pruefeSitzung } from '../logik/pruefung';
 import { datumVon } from '../logik/zeit';
 import { planeAktion, planeFeierabendNachtrag, type Aktion, type Lage, type Op, type Tabelle } from '../logik/zustand';
 
@@ -245,11 +246,11 @@ export async function ersetzeAlleDaten(daten: Daten, db: StundenbuchDB = standar
 
 /**
  * Trägt eine interne Leistung mit fester Dauer ein, statt sie zu stoppen: Sie liegt so spät wie
- * möglich in der heutigen Arbeitszeit, vor einem laufenden Ticket. Weil sie nachgetragen ist,
+ * möglich in der heutigen Arbeitszeit, vor einem laufenden Ticket – oder von – bis zu festen Uhrzeiten. Weil sie nachgetragen ist,
  * steht sie im Änderungsprotokoll. Gibt einen Satz zurück, wenn kein Platz da ist.
  */
 export async function leistungEintragen(
-  eintrag: { kategorieId: string | null; stichwort: string; minuten: number },
+  eintrag: { kategorieId: string | null; stichwort: string } & ({ minuten: number } | { von: string; bis: string }),
   jetzt = Date.now(),
   db: StundenbuchDB = standardDb,
 ): Promise<string | null> {
@@ -258,8 +259,17 @@ export async function leistungEintragen(
   if (!abschnitte.some((a) => a.art === 'arbeit')) return 'Du hast heute noch nicht angefangen. Beginne erst die Arbeit, dann kannst du eine Dauer eintragen.';
   const von = new Date(Math.min(...abschnitte.map((a) => Date.parse(a.start)))).toISOString();
   const sitzungen = await db.sitzungen.where('start').aboveOrEqual(von).toArray();
-  const platz = platzFuerLeistung(eintrag.minuten, abschnitte, sitzungen, jetzt);
-  if (!platz) return 'So viel Arbeitszeit ohne Ticket ist heute nicht frei. Trag eine kürzere Dauer ein.';
+  let platz: { start: number; ende: number } | null;
+  if ('minuten' in eintrag) {
+    platz = platzFuerLeistung(eintrag.minuten, abschnitte, sitzungen, jetzt);
+    if (!platz) return 'So viel Arbeitszeit ohne Ticket ist heute nicht frei. Trag eine kürzere Dauer ein.';
+  } else {
+    // Von – bis: heute zu genau diesen Uhrzeiten, in einer Arbeitszeit und ohne Überschneidung.
+    platz = { start: Date.parse(`${heute}T${eintrag.von}`), ende: Date.parse(`${heute}T${eintrag.bis}`) };
+    const probe: Sitzung = { id: '', ticketId: '', start: new Date(platz.start).toISOString(), ende: new Date(platz.ende).toISOString() };
+    const nein = pruefeSitzung(probe, sitzungen, abschnitte, jetzt);
+    if (nein) return nein.replace('Die Ticketzeit muss', 'Die Zeit muss').replace('anderen Ticketzeit', 'anderen Leistung');
+  }
   const stichwort = eintrag.stichwort.trim();
   const ticket: Ticket = {
     id: neueId(),

@@ -146,6 +146,9 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
                 : 'An diesem Tag ist nichts gestempelt.'}
           </p>
         ) : (
+          <p className="neben klein ablauf-hinweis">Tippe auf einen Eintrag, um ihn zu ändern oder zu löschen.</p>
+        )}
+        {ablauf.length > 0 && (
           <ul className="ablauf-liste">
             {ablauf.map((e) => (
               <li key={e.art === 'abschnitt' ? e.abschnitt.id : e.sitzung.id}>

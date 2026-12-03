@@ -76,6 +76,11 @@ describe('Datenbank', () => {
     expect([s!.start, s!.ende]).toEqual([iso(D, '09:20'), iso(D, '09:50')]);
     expect(await db.aenderungen.count()).toBeGreaterThan(0);
     expect(await leistungEintragen({ kategorieId: null, stichwort: '', minuten: 120 }, um(D, '10:00'), db)).toMatch(/nicht frei/);
+    // Von – bis zu festen Uhrzeiten
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: '', von: '08:00', bis: '08:45' }, um(D, '10:00'), db)).toBeNull();
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: '', von: '08:30', bis: '09:00' }, um(D, '10:00'), db)).toMatch(/anderen Leistung/);
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: '', von: '07:30', bis: '07:50' }, um(D, '10:00'), db)).toMatch(/Arbeitszeit/);
+    expect(await leistungEintragen({ kategorieId: 'k', stichwort: '', von: '09:00', bis: '08:50' }, um(D, '10:00'), db)).toMatch(/nach dem Beginn/);
   });
 
   it('stempelt einen Tag ohne Protokolleinträge', async () => {
