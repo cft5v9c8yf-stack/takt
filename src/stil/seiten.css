@@ -1460,9 +1460,14 @@ a.knopf {
   flex: 1;
   min-width: 0;
 }
+.zeile-eingabe .eingabe,
+.zeile-eingabe .knopf {
+  min-height: var(--knopf-hoehe);
+}
 .zeile-eingabe .knopf {
   flex: none;
-  padding: 0 16px;
+  width: auto;
+  padding: 0 18px;
 }
 
 /* Offene Zeit im Verlauf und auf „Jetzt“ */
