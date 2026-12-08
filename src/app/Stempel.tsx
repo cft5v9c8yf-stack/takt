@@ -6,11 +6,13 @@ import { NichtErlaubt } from '../logik/zustand';
 interface Meldung {
   text: string;
   umkehr?: Op[];
+  /** Macht eine Korrektur rückgängig, etwa ein Löschen per Wischen. */
+  zurueck?: () => Promise<void>;
 }
 
 type Ausfuehren = (aktion: Aktion, text: (ms: number) => string) => Promise<boolean>;
 
-const StempelKontext = createContext<{ ausfuehren: Ausfuehren; melden: (text: string) => void } | null>(null);
+const StempelKontext = createContext<{ ausfuehren: Ausfuehren; melden: (text: string, zurueck?: () => Promise<void>) => void } | null>(null);
 
 /**
  * Führt Stempel-Aktionen aus: kurze Vibration (wo das Gerät sie kann) und für 5 Sekunden
@@ -49,15 +51,16 @@ export function StempelProvider({ children }: { children: ReactNode }) {
     [zeige],
   );
 
-  const melden = useCallback((text: string) => zeige({ text }), [zeige]);
+  const melden = useCallback((text: string, zurueck?: () => Promise<void>) => zeige({ text, zurueck }), [zeige]);
 
   const zurueck = async () => {
-    if (!meldung?.umkehr) return;
+    if (!meldung?.umkehr && !meldung?.zurueck) return;
     window.clearTimeout(timer.current);
-    const umkehr = meldung.umkehr;
+    const { umkehr, zurueck: zurueckNehmen } = meldung;
     setMeldung(null);
     try {
-      await rueckgaengig(umkehr);
+      if (umkehr) await rueckgaengig(umkehr);
+      else await zurueckNehmen!();
     } catch (e) {
       console.error(e);
       zeige({ text: 'Das ließ sich nicht mehr rückgängig machen.' });
@@ -70,7 +73,7 @@ export function StempelProvider({ children }: { children: ReactNode }) {
       {meldung && (
         <div className="leiste" role="status" aria-live="polite">
           <span>{meldung.text}</span>
-          {meldung.umkehr && (
+          {(meldung.umkehr || meldung.zurueck) && (
             <button type="button" className="textknopf" onClick={zurueck}>
               Rückgängig
             </button>

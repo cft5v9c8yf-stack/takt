@@ -26,7 +26,10 @@ import {
 } from '../../logik/zeit';
 import { IconPfeilLinks, IconPfeilRechts } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
-import { BearbeitenBlatt } from './BearbeitenBlatt';
+import { BearbeitenBlatt, loeschKorrekturen } from './BearbeitenBlatt';
+import { useStempel } from '../../app/Stempel';
+import { korrigiere, type Korrektur } from '../../daten/aktionen';
+import { WischZeile } from '../../ui/WischZeile';
 import { NachtragenBlatt, type NachtragArt } from './NachtragenBlatt';
 import { VerteilenBlatt } from './VerteilenBlatt';
 import { Zeitleiste } from './Zeitleiste';
@@ -37,6 +40,8 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
   const { heute, roh, kontext } = useRechnung(g, jetzt);
   const datum = gewaehlt && gewaehlt <= heute ? gewaehlt : heute;
   const [bearbeiten, setBearbeiten] = useState<AblaufEintrag | null>(null);
+  const [gewischt, setGewischt] = useState<string | null>(null);
+  const { melden } = useStempel();
   const [nachtragen, setNachtragen] = useState<{ datum: string; art: NachtragArt } | null>(null);
   const [verteilen, setVerteilen] = useState(false);
   const [anzahlTage, setAnzahlTage] = useState(21);
@@ -54,6 +59,24 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
   const abschnitte = roh.abschnitteNachTag.get(datum) ?? [];
   const sitzungen: Sitzung[] = tagesTickets?.sitzungen ?? [];
   const ablauf = baueAblauf(abschnitte, sitzungen, tagesTickets?.tickets ?? new Map(), g.kategorien, jetzt);
+
+  // Löschen per Wischen: sofort, mit „Rückgängig“ in der Leiste; beides steht im Protokoll.
+  const wischLoeschen = async (e: AblaufEintrag) => {
+    setGewischt(null);
+    try {
+      const korrekturen = await loeschKorrekturen(e, sitzungen);
+      await korrigiere(korrekturen);
+      const mit = korrekturen.filter((k) => k.objekt === 'Sitzung').length;
+      const text =
+        e.art === 'abschnitt' && mit > 0
+          ? `Arbeitszeit gelöscht, ${mit === 1 ? 'eine Ticketzeit' : `${mit} Ticketzeiten`} darin mit.`
+          : `${e.titel} gelöscht.`;
+      melden(text, () => korrigiere(umkehren(korrekturen)));
+    } catch (err) {
+      console.error(err);
+      melden('Das ließ sich nicht löschen.');
+    }
+  };
   const prognose = sollPrognose(abschnitte, tag.sollMs, g.einst.pausenregeln, jetzt);
   const sollUm = prognose.art === 'erreicht' ? prognose.seit : prognose.art === 'offen' && datum === heute ? prognose.um : null;
 
@@ -151,12 +174,20 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
                 : 'An diesem Tag ist nichts gestempelt.'}
           </p>
         ) : (
-          <p className="neben klein ablauf-hinweis">Tippe auf einen Eintrag, um ihn zu ändern oder zu löschen.</p>
+          <p className="neben klein ablauf-hinweis">Tippe auf einen Eintrag, um ihn zu ändern. Zum Löschen wischst du ihn nach links.</p>
         )}
         {ablauf.length > 0 && (
           <ul className="ablauf-liste">
-            {ablauf.map((e) => (
-              <li key={e.art === 'abschnitt' ? e.abschnitt.id : e.sitzung.id}>
+            {ablauf.map((e) => {
+              const id = e.art === 'abschnitt' ? e.abschnitt.id : e.sitzung.id;
+              return (
+              <li key={id}>
+                <WischZeile
+                  offen={gewischt === id}
+                  aus={e.laeuft}
+                  onOffen={(o) => setGewischt(o ? id : null)}
+                  onLoeschen={() => wischLoeschen(e)}
+                >
                 <button
                   type="button"
                   className={`ablauf-zeile ablauf-${e.art === 'abschnitt' ? e.abschnitt.art : e.intern ? 'intern' : 'ticket'}`}
@@ -167,8 +198,10 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
                   <span className="ablauf-titel">{e.titel}</span>
                   <span className="zahl ablauf-dauer">{e.laeuft ? `läuft · ${formatDauer(e.dauerMs)}` : formatDauer(e.dauerMs)}</span>
                 </button>
+                </WischZeile>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         <div className="knopf-reihe verlauf-knoepfe">
@@ -420,4 +453,9 @@ function Gebucht({
       )}
     </section>
   );
+}
+
+/** Kehrt Korrekturen um: was gelöscht wurde, kommt in umgekehrter Reihenfolge zurück. */
+function umkehren(korrekturen: Korrektur[]): Korrektur[] {
+  return [...korrekturen].reverse().map((k) => ({ objekt: k.objekt, alt: k.neu, neu: k.alt }));
 }

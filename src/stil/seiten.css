@@ -606,7 +606,7 @@
 .ablauf-liste li {
   position: relative;
 }
-.ablauf-liste li::before {
+.ablauf-liste .ablauf-zeile::before {
   content: '';
   position: absolute;
   left: calc(16px + 3.2em + 14px);
@@ -615,19 +615,47 @@
   width: 2px;
   background: var(--rule);
 }
-.ablauf-liste li:first-child::before {
+.ablauf-liste li:first-child .ablauf-zeile::before {
   top: 50%;
 }
-.ablauf-liste li:last-child::before {
+.ablauf-liste li:last-child .ablauf-zeile::before {
   bottom: 50%;
 }
-.ablauf-liste li:only-child::before {
+.ablauf-liste li:only-child .ablauf-zeile::before {
   display: none;
 }
 .ablauf-liste .ablauf-zeile {
   border-bottom: 0;
   padding: 10px 16px;
   position: relative;
+}
+/* Wischen zum Löschen */
+.wisch {
+  position: relative;
+  overflow: hidden;
+}
+.wisch-loeschen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 22px;
+  border: 0;
+  background: var(--rubric);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wisch-aktiv .wisch-loeschen {
+  display: flex;
+}
+.wisch-inhalt {
+  position: relative;
+  background: var(--sheet);
+  transition: transform 0.2s ease;
+  touch-action: pan-y;
 }
 .ablauf-liste .ablauf-punkt {
   position: relative;

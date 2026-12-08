@@ -113,19 +113,7 @@ export function BearbeitenBlatt({
   };
 
   const loeschen = async () => {
-    const korrekturen: Korrektur[] = [];
-    if (eintrag.art === 'abschnitt') {
-      korrekturen.push({ objekt: 'Abschnitt', alt: eintrag.abschnitt });
-      if (eintrag.abschnitt.art === 'arbeit') {
-        // Ticketzeiten in dieser Arbeitszeit gehen mit, sonst lägen sie außerhalb der Arbeit.
-        const s0 = Date.parse(eintrag.abschnitt.start);
-        const e0 = Date.parse(eintrag.abschnitt.ende!);
-        const drin = sitzungenDesTages.filter((s) => Date.parse(s.start) >= s0 && Date.parse(s.start) < e0);
-        for (const s of drin) korrekturen.push(...(await sitzungLoeschen(s)));
-      }
-    } else {
-      korrekturen.push(...(await sitzungLoeschen(eintrag.sitzung)));
-    }
+    const korrekturen = await loeschKorrekturen(eintrag, sitzungenDesTages);
     try {
       await korrigiere(korrekturen);
       melden('Gelöscht. Der alte Eintrag steht im Protokoll.');
@@ -243,6 +231,24 @@ export function BearbeitenBlatt({
       </div>
     </Blatt>
   );
+}
+
+/** Was beim Löschen eines Eintrags im Ablauf mitgeht. */
+export async function loeschKorrekturen(eintrag: AblaufEintrag, sitzungenDesTages: Sitzung[]): Promise<Korrektur[]> {
+  const korrekturen: Korrektur[] = [];
+  if (eintrag.art === 'abschnitt') {
+    korrekturen.push({ objekt: 'Abschnitt', alt: eintrag.abschnitt });
+    if (eintrag.abschnitt.art === 'arbeit') {
+      // Ticketzeiten in dieser Arbeitszeit gehen mit, sonst lägen sie außerhalb der Arbeit.
+      const s0 = Date.parse(eintrag.abschnitt.start);
+      const e0 = Date.parse(eintrag.abschnitt.ende!);
+      const drin = sitzungenDesTages.filter((s) => Date.parse(s.start) >= s0 && Date.parse(s.start) < e0);
+      for (const s of drin) korrekturen.push(...(await sitzungLoeschen(s)));
+    }
+  } else {
+    korrekturen.push(...(await sitzungLoeschen(eintrag.sitzung)));
+  }
+  return korrekturen;
 }
 
 /** Eine Ticketzeit löschen; hat das Ticket danach keine Zeit mehr, geht es mit. */

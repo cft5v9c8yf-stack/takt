@@ -41,6 +41,7 @@ const paare: [string, string][] = [
   ['link', 'paper'],
   ['link', 'sheet'],
   ['paper', 'ink'], // Hauptknopf, Leisten
+  ['paper', 'rubric'], // Löschen beim Wischen
 ];
 
 describe('Kontrast', () => {
