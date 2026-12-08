@@ -28,7 +28,18 @@ interface Zeile {
  * oder auf eine weitere. Die Zeit kommt als eigene Ticketzeiten in die Lücken der Arbeitszeit
  * und steht als Nachtrag im Änderungsprotokoll.
  */
-export function VerteilenBlatt({ g, datum, onSchliessen }: { g: Grunddaten; datum: string; onSchliessen: () => void }) {
+export function VerteilenBlatt({
+  g,
+  datum,
+  onSchliessen,
+  onFeierabend,
+}: {
+  g: Grunddaten;
+  datum: string;
+  onSchliessen: () => void;
+  /** Die offene Zeit war keine Arbeit: zum Blatt „Feierabend ändern“. */
+  onFeierabend?: () => void;
+}) {
   const { melden } = useStempel();
   // Die Rechnung steht beim Öffnen fest; sonst liefe die offene Zeit eines laufenden Tages weg.
   const [stand] = useState(() => Date.now());
@@ -237,6 +248,11 @@ export function VerteilenBlatt({ g, datum, onSchliessen }: { g: Grunddaten; datu
         <button type="button" className="knopf knopf-haupt" disabled={verteilt === 0} onClick={speichern}>
           {verteilt === 0 ? 'Zeit verteilen' : `${formatDauer(verteilt * MIN)} verteilen`}
         </button>
+        {onFeierabend && (
+          <button type="button" className="textknopf" onClick={onFeierabend}>
+            War das keine Arbeit? Feierabend ändern
+          </button>
+        )}
       </div>
     </Blatt>
   );

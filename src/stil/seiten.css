@@ -1564,3 +1564,29 @@ a.knopf {
 .offen-karte p {
   margin: 0;
 }
+
+/* Blatt „Feierabend ändern“ */
+.feierabend-danach {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.feierabend-danach > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.feierabend-danach .zahl {
+  font-size: 20px;
+}
+.offen-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+}
+.feierabend-knopf {
+  margin-top: 12px;
+}

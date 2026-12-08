@@ -289,7 +289,7 @@ export async function loeschKorrekturen(eintrag: AblaufEintrag, sitzungenDesTage
 }
 
 /** Eine Ticketzeit löschen; hat das Ticket danach keine Zeit mehr, geht es mit. */
-async function sitzungLoeschen(s: Sitzung): Promise<Korrektur[]> {
+export async function sitzungLoeschen(s: Sitzung): Promise<Korrektur[]> {
   const k: Korrektur[] = [{ objekt: 'Sitzung', alt: s }];
   const andere = await db.sitzungen.where('ticketId').equals(s.ticketId).count();
   if (andere <= 1) {

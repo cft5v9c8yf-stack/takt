@@ -32,6 +32,7 @@ import { korrigiere, umkehren } from '../../daten/aktionen';
 import { WischZeile } from '../../ui/WischZeile';
 import { NachtragenBlatt, type NachtragArt } from './NachtragenBlatt';
 import { VerteilenBlatt } from './VerteilenBlatt';
+import { FeierabendBlatt } from './FeierabendBlatt';
 import { Zeitleiste } from './Zeitleiste';
 import { OrtUmschalter } from '../../ui/OrtUmschalter';
 
@@ -44,6 +45,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
   const { melden } = useStempel();
   const [nachtragen, setNachtragen] = useState<{ datum: string; art: NachtragArt } | null>(null);
   const [verteilen, setVerteilen] = useState(false);
+  const [feierabend, setFeierabend] = useState(false);
   const [anzahlTage, setAnzahlTage] = useState(21);
 
   // Ticketzeiten, die an diesem Tag begonnen haben, mit ihren Tickets.
@@ -159,6 +161,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         offenMs={tagesTickets ? offeneZeit(tag.nettoMs, sitzungen, jetzt) : 0}
         name={(t) => taetigkeitName(t, g.kategorien)}
         onVerteilen={() => setVerteilen(true)}
+        onFeierabend={() => setFeierabend(true)}
       />
 
       <section className="ablauf" aria-labelledby="ablauf-titel">
@@ -206,6 +209,11 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
               );
             })}
           </ul>
+        )}
+        {abschnitte.some((a) => a.art === 'arbeit') && (
+          <button type="button" className="knopf feierabend-knopf" onClick={() => setFeierabend(true)}>
+            Feierabend ändern
+          </button>
         )}
         <div className="knopf-reihe verlauf-knoepfe">
           <button type="button" className="knopf" onClick={() => setNachtragen({ datum, art: 'arbeitszeit' })}>
@@ -278,8 +286,17 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
         <BearbeitenBlatt g={g} eintrag={bearbeiten} sitzungenDesTages={sitzungen} tickets={tagesTickets?.tickets} onSchliessen={() => setBearbeiten(null)} />
       )}
       {verteilen && (
-        <VerteilenBlatt g={g} datum={datum} onSchliessen={() => setVerteilen(false)} />
+        <VerteilenBlatt
+          g={g}
+          datum={datum}
+          onSchliessen={() => setVerteilen(false)}
+          onFeierabend={() => {
+            setVerteilen(false);
+            setFeierabend(true);
+          }}
+        />
       )}
+      {feierabend && <FeierabendBlatt g={g} datum={datum} onSchliessen={() => setFeierabend(false)} />}
       {nachtragen && (
         <NachtragenBlatt g={g} datum={nachtragen.datum} art={nachtragen.art} onSchliessen={() => setNachtragen(null)} />
       )}
@@ -394,6 +411,7 @@ function Gebucht({
   offenMs,
   name,
   onVerteilen,
+  onFeierabend,
 }: {
   gebucht: Map<string, number>;
   tickets: Map<string, Ticket>;
@@ -401,6 +419,7 @@ function Gebucht({
   offenMs: number;
   name: (t: Ticket) => string;
   onVerteilen: () => void;
+  onFeierabend: () => void;
 }) {
   const zeilen = [...gebucht]
     .map(([id, ms]) => ({ ticket: tickets.get(id), ms }))
@@ -443,9 +462,14 @@ function Gebucht({
             </div>
             <span className="oz-wert zahl">{formatDauer(offenMs)}</span>
           </div>
-          <button type="button" className="textknopf" onClick={onVerteilen}>
-            Offene Zeit verteilen
-          </button>
+          <div className="offen-links">
+            <button type="button" className="textknopf" onClick={onVerteilen}>
+              Offene Zeit verteilen
+            </button>
+            <button type="button" className="textknopf" onClick={onFeierabend}>
+              Feierabend ändern
+            </button>
+          </div>
         </>
       )}
       {zeilen.length > 0 && (
