@@ -629,6 +629,37 @@
   padding: 10px 16px;
   position: relative;
 }
+/* Ende unter dem Beginn, leiser */
+.ablauf-bis {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.bearbeiten-dauer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+}
+.bearbeiten-dauer .zahl {
+  font-size: 28px;
+}
+.bearbeiten-folgen {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--sun) 60%, transparent);
+  font-size: 15px;
+}
+.bearbeiten-folgen p {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.bearbeiten-folgen ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
 /* Wischen zum Löschen */
 .wisch {
   position: relative;

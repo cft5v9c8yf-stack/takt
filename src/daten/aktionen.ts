@@ -132,6 +132,11 @@ export interface Korrektur {
   neu?: Objekt;
 }
 
+/** Kehrt Korrekturen um, etwa für „Rückgängig“ nach einem Löschen: in umgekehrter Reihenfolge. */
+export function umkehren(korrekturen: Korrektur[]): Korrektur[] {
+  return [...korrekturen].reverse().map((k) => ({ objekt: k.objekt, alt: k.neu, neu: k.alt }));
+}
+
 const TABELLE_VON: Record<ObjektArt, Tabelle> = {
   Tag: 'tage',
   Abschnitt: 'abschnitte',

@@ -75,3 +75,34 @@ export function pruefeSitzung(k: Sitzung, sitzungen: Sitzung[], abschnitte: Absc
   if (!inArbeit) return 'Die Ticketzeit muss in einer Arbeitszeit liegen.';
   return null;
 }
+
+/** Was mit den Ticketzeiten geschieht, wenn eine Arbeitszeit kürzer wird. */
+export interface Anpassung {
+  /** Gekürzte Ticketzeiten, alter und neuer Stand. */
+  gekuerzt: { alt: Sitzung; neu: Sitzung }[];
+  /** Ticketzeiten, die ganz außerhalb der neuen Arbeitszeit lägen. */
+  entfallen: Sitzung[];
+}
+
+/**
+ * Wird eine Arbeitszeit verkürzt (vergessener Feierabend), gehen die Ticketzeiten darin mit:
+ * Sie werden auf die neue Arbeitszeit gekürzt; was ganz herausfiele, entfällt.
+ * Laufende Ticketzeiten bleiben unberührt.
+ */
+export function ticketzeitenAnpassen(alt: Abschnitt, neu: Abschnitt, sitzungen: Sitzung[], jetzt: number): Anpassung {
+  const ergebnis: Anpassung = { gekuerzt: [], entfallen: [] };
+  if (alt.art !== 'arbeit' || neu.art !== 'arbeit' || neu.ende === null) return ergebnis;
+  const a = spanne(alt, jetzt);
+  const n = spanne(neu, jetzt);
+  if (Number.isNaN(n.start) || Number.isNaN(n.ende) || n.ende <= n.start) return ergebnis;
+  for (const s of sitzungen) {
+    if (s.ende === null) continue;
+    const sp = spanne(s, jetzt);
+    if (!ueberschneiden(a, sp) || enthaelt(n, sp)) continue;
+    const start = Math.max(sp.start, n.start);
+    const ende = Math.min(sp.ende, n.ende);
+    if (ende - start < 60_000) ergebnis.entfallen.push(s);
+    else ergebnis.gekuerzt.push({ alt: s, neu: { ...s, start: new Date(start).toISOString(), ende: new Date(ende).toISOString() } });
+  }
+  return ergebnis;
+}

@@ -28,7 +28,7 @@ import { IconPfeilLinks, IconPfeilRechts } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
 import { BearbeitenBlatt, loeschKorrekturen } from './BearbeitenBlatt';
 import { useStempel } from '../../app/Stempel';
-import { korrigiere, type Korrektur } from '../../daten/aktionen';
+import { korrigiere, umkehren } from '../../daten/aktionen';
 import { WischZeile } from '../../ui/WischZeile';
 import { NachtragenBlatt, type NachtragArt } from './NachtragenBlatt';
 import { VerteilenBlatt } from './VerteilenBlatt';
@@ -193,7 +193,10 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
                   className={`ablauf-zeile ablauf-${e.art === 'abschnitt' ? e.abschnitt.art : e.intern ? 'intern' : 'ticket'}`}
                   onClick={() => setBearbeiten(e)}
                 >
-                  <span className="zahl ablauf-zeit">{formatUhrzeit(e.start)}</span>
+                  <span className="zahl ablauf-zeit">
+                    {formatUhrzeit(e.start)}
+                    {!e.laeuft && <span className="ablauf-bis">{formatUhrzeit(e.start + e.dauerMs)}</span>}
+                  </span>
                   <span className="ablauf-punkt" aria-hidden="true" />
                   <span className="ablauf-titel">{e.titel}</span>
                   <span className="zahl ablauf-dauer">{e.laeuft ? `läuft · ${formatDauer(e.dauerMs)}` : formatDauer(e.dauerMs)}</span>
@@ -272,7 +275,7 @@ export function VerlaufSeite({ g, datum: gewaehlt }: { g: Grunddaten; datum?: st
       </section>
 
       {bearbeiten && (
-        <BearbeitenBlatt g={g} eintrag={bearbeiten} sitzungenDesTages={sitzungen} onSchliessen={() => setBearbeiten(null)} />
+        <BearbeitenBlatt g={g} eintrag={bearbeiten} sitzungenDesTages={sitzungen} tickets={tagesTickets?.tickets} onSchliessen={() => setBearbeiten(null)} />
       )}
       {verteilen && (
         <VerteilenBlatt g={g} datum={datum} onSchliessen={() => setVerteilen(false)} />
@@ -455,7 +458,3 @@ function Gebucht({
   );
 }
 
-/** Kehrt Korrekturen um: was gelöscht wurde, kommt in umgekehrter Reihenfolge zurück. */
-function umkehren(korrekturen: Korrektur[]): Korrektur[] {
-  return [...korrekturen].reverse().map((k) => ({ objekt: k.objekt, alt: k.neu, neu: k.alt }));
-}

@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStempel } from '../../app/Stempel';
-import { korrigiere, type Korrektur } from '../../daten/aktionen';
+import { korrigiere, umkehren, type Korrektur } from '../../daten/aktionen';
 import { db } from '../../daten/db';
 import type { Grunddaten } from '../../daten/hooks';
-import { pruefeAbschnitt, pruefeSitzung } from '../../logik/pruefung';
+import { pruefeAbschnitt, pruefeSitzung, ticketzeitenAnpassen } from '../../logik/pruefung';
 import type { Abschnitt, Ergebnis, Sitzung, Ticket } from '../../logik/typen';
 import type { AblaufEintrag } from '../../logik/verlauf';
-import { datumVon, formatDauer, uhrzeitFeld, zeitpunkt } from '../../logik/zeit';
+import { datumVon, formatDauer, formatUhrzeit, uhrzeitFeld, zeitpunkt } from '../../logik/zeit';
 import { Blatt } from '../../ui/Blatt';
 import { istIntern, kategorienFuer, leistungsartenSortiert, umbruchName, taetigkeitName } from '../../logik/taetigkeit';
 import { ZeitFeld } from '../../ui/Felder';
@@ -28,11 +28,14 @@ export function BearbeitenBlatt({
   g,
   eintrag,
   sitzungenDesTages,
+  tickets,
   onSchliessen,
 }: {
   g: Grunddaten;
   eintrag: AblaufEintrag;
   sitzungenDesTages: Sitzung[];
+  /** Tickets des Tages, für die Namen der Ticketzeiten. */
+  tickets?: Map<string, Ticket>;
   onSchliessen: () => void;
 }) {
   const { melden } = useStempel();
@@ -48,8 +51,30 @@ export function BearbeitenBlatt({
     ticket?.status === 'abgeschlossen' && ticket.ergebnis ? ticket.ergebnis : 'offen',
   );
   const [fehler, setFehler] = useState<string | null>(null);
-  const [loeschenFragen, setLoeschenFragen] = useState(false);
   const laeuft = roh.ende === null;
+
+  // Beim Tippen mitrechnen: Dauer und was mit den Ticketzeiten geschieht.
+  const fertig = (u: string) => /^\d{1,2}:\d{2}$/.test(u);
+  const vorschau = useMemo(() => {
+    if (!fertig(beginn) || (!laeuft && !fertig(ende))) return null;
+    const start = neueZeit(roh.start, beginn);
+    const bis = laeuft ? Date.now() : neueZeit(roh.ende!, ende);
+    if (!(bis > start)) return null;
+    const anpassung =
+      eintrag.art === 'abschnitt' && !laeuft
+        ? ticketzeitenAnpassen(
+            eintrag.abschnitt,
+            { ...eintrag.abschnitt, start: iso(start), ende: iso(bis) },
+            sitzungenDesTages,
+            Date.now(),
+          )
+        : null;
+    return { dauer: bis - start, anpassung };
+  }, [beginn, ende, laeuft, roh, eintrag, sitzungenDesTages]);
+  const nameVon = (s: Sitzung) => {
+    const t = tickets?.get(s.ticketId);
+    return t ? taetigkeitName(t, g.kategorien) : 'Ticket';
+  };
 
   const intern = !!ticket && istIntern(ticket);
   const titel =
@@ -70,9 +95,17 @@ export function BearbeitenBlatt({
 
     if (eintrag.art === 'abschnitt') {
       const neu: Abschnitt = { ...eintrag.abschnitt, start, ende: endeIso };
-      const f = pruefeAbschnitt(neu, g.abschnitte, sitzungenDesTages, jetzt);
+      // Eine kürzere Arbeitszeit nimmt ihre Ticketzeiten mit.
+      const { gekuerzt, entfallen } = ticketzeitenAnpassen(eintrag.abschnitt, neu, sitzungenDesTages, jetzt);
+      const weg = new Set(entfallen.map((s) => s.id));
+      const danach = sitzungenDesTages
+        .filter((s) => !weg.has(s.id))
+        .map((s) => gekuerzt.find((x) => x.alt.id === s.id)?.neu ?? s);
+      const f = pruefeAbschnitt(neu, g.abschnitte, danach, jetzt);
       if (f) return setFehler(f);
       korrekturen.push({ objekt: 'Abschnitt', alt: eintrag.abschnitt, neu });
+      for (const x of gekuerzt) korrekturen.push({ objekt: 'Sitzung', alt: x.alt, neu: x.neu });
+      for (const s of entfallen) korrekturen.push(...(await sitzungLoeschen(s)));
     } else {
       const neu: Sitzung = { ...eintrag.sitzung, start, ende: endeIso };
       const f = pruefeSitzung(neu, sitzungenDesTages, g.abschnitte, jetzt);
@@ -112,11 +145,12 @@ export function BearbeitenBlatt({
     }
   };
 
+  // Löschen ohne Rückfrage, dafür mit „Rückgängig“ in der Leiste wie beim Wischen.
   const loeschen = async () => {
-    const korrekturen = await loeschKorrekturen(eintrag, sitzungenDesTages);
     try {
+      const korrekturen = await loeschKorrekturen(eintrag, sitzungenDesTages);
       await korrigiere(korrekturen);
-      melden('Gelöscht. Der alte Eintrag steht im Protokoll.');
+      melden(`${titel} gelöscht.`, () => korrigiere(umkehren(korrekturen)));
       onSchliessen();
     } catch (e) {
       console.error(e);
@@ -148,7 +182,27 @@ export function BearbeitenBlatt({
             )}
           </label>
         </div>
-        <p className="neben klein">Dauer bisher: {formatDauer(eintrag.dauerMs)}</p>
+        <p className="bearbeiten-dauer">
+          <span className="neben">{laeuft ? 'Dauer bisher' : 'Dauer'}</span>
+          <span className="zahl">{formatDauer(vorschau?.dauer ?? eintrag.dauerMs)}</span>
+        </p>
+        {vorschau?.anpassung && (vorschau.anpassung.gekuerzt.length > 0 || vorschau.anpassung.entfallen.length > 0) && (
+          <div className="bearbeiten-folgen" role="status">
+            <p>Die Ticketzeiten gehen mit:</p>
+            <ul>
+              {vorschau.anpassung.gekuerzt.map((x) => (
+                <li key={x.alt.id}>
+                  {nameVon(x.alt)} {x.neu.ende !== x.alt.ende ? `endet dann um ${formatUhrzeit(Date.parse(x.neu.ende!))}` : `beginnt dann um ${formatUhrzeit(Date.parse(x.neu.start))}`}.
+                </li>
+              ))}
+              {vorschau.anpassung.entfallen.map((x) => (
+                <li key={x.id}>
+                  {nameVon(x)} um {formatUhrzeit(Date.parse(x.start))} fällt dann weg.
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {ticket && (
           <>
@@ -206,26 +260,9 @@ export function BearbeitenBlatt({
 
         {laeuft ? (
           <p className="neben klein">Ein laufender Eintrag lässt sich nicht löschen. Beende ihn zuerst auf „Jetzt“.</p>
-        ) : loeschenFragen ? (
-          <div className="loeschen-frage">
-            <p>
-              {eintrag.art === 'abschnitt' && eintrag.abschnitt.art === 'arbeit'
-                ? 'Diese Arbeitszeit löschen? Ticketzeiten darin werden mit gelöscht.'
-                : 'Diesen Eintrag löschen?'}{' '}
-              Der alte Stand bleibt im Änderungsprotokoll.
-            </p>
-            <div className="knopf-reihe">
-              <button type="button" className="knopf" onClick={() => setLoeschenFragen(false)}>
-                Behalten
-              </button>
-              <button type="button" className="knopf knopf-warnung" onClick={loeschen}>
-                Löschen
-              </button>
-            </div>
-          </div>
         ) : (
-          <button type="button" className="textknopf warnung" onClick={() => setLoeschenFragen(true)}>
-            Eintrag löschen
+          <button type="button" className="textknopf warnung" onClick={loeschen}>
+            {eintrag.art === 'abschnitt' && eintrag.abschnitt.art === 'arbeit' ? 'Arbeitszeit mit Ticketzeiten löschen' : 'Eintrag löschen'}
           </button>
         )}
       </div>
