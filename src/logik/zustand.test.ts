@@ -106,6 +106,16 @@ describe('Zustände', () => {
     expect(s.sitzungen.size).toBe(2);
   });
 
+  it('unterbricht ein Ticket: es ruht, die Arbeit läuft weiter', () => {
+    const s = new Speicher();
+    s.tu({ art: 'ticketStarten', nummer: '7777', ort: 'homeoffice' }, '08:00');
+    expect(s.tu({ art: 'ticketUnterbrechen' }, '08:30')).toBe('arbeit');
+    expect(s.ticket('7777')).toMatchObject({ status: 'ruht', ergebnis: null });
+    expect([...s.sitzungen.values()][0]!.ende).toBe(iso(D, '08:30'));
+    expect([...s.abschnitte.values()].map((a) => a.ende)).toEqual([null]);
+    expect(() => s.tu({ art: 'ticketUnterbrechen' }, '08:40')).toThrow(NichtErlaubt);
+  });
+
   it('beendet beim Feierabend alles; ein laufendes Ticket ruht', () => {
     const s = new Speicher();
     s.tu({ art: 'ticketStarten', nummer: '5555', ort: 'homeoffice' }, '08:00');

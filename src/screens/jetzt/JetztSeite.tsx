@@ -81,6 +81,11 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
     setBlatt('ticket');
   };
   const neueLeistung = () => setBlatt('intern');
+  const unterbrechen = () => {
+    const t = tickets.laufendesTicket;
+    if (!t) return;
+    void ausfuehren({ art: 'ticketUnterbrechen' }, () => `${taetigkeitName(t, g.kategorien)} ruht. Du findest es unter „Ruhend“.`);
+  };
   const name = (t: Ticket) => taetigkeitName(t, g.kategorien);
 
   const zustand = ermittleZustand(offenerAbschnitt, tickets.offeneSitzung);
@@ -176,6 +181,10 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
             const nummer = tickets.laufendesTicket!.nummer;
             setBlatt(null);
             await ausfuehren({ art: 'ticketFertig', ergebnis }, () => `Ticket ${nummer}: ${ERGEBNIS_TEXT[ergebnis]}`);
+          }}
+          onUnterbrechen={() => {
+            setBlatt(null);
+            unterbrechen();
           }}
         />
       )}
@@ -341,9 +350,12 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
                 Pause
               </button>
             </div>
-            <div className="textknopf-reihe">
+            <div className="textknopf-reihe drei">
+              <button type="button" className="textknopf" onClick={unterbrechen}>
+                Unterbrechen
+              </button>
               <button type="button" className="textknopf" onClick={neuesTicket}>
-                + Anderes Ticket
+                + Ticket
               </button>
               <button type="button" className="textknopf" onClick={neueLeistung}>
                 + Interne Leistung

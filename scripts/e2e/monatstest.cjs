@@ -27,7 +27,7 @@ const plus = (s, d) => { const m = hm(s) + d; return `${String(Math.floor(m / 60
   const klick = async (sel) => { await page.click(sel); await page.waitForTimeout(150); };
   const ziffern = async (n) => { for (const z of n) await page.click(`.taste:text-is("${z}")`); };
   const ticket = async (nr) => { await klick('text=+ Ticket'); await ziffern(nr); await klick('[role=dialog] .knopf-haupt'); };
-  const anderesTicket = async (nr) => { await klick('.textknopf:text-is("+ Anderes Ticket")'); await ziffern(nr); await klick('[role=dialog] .knopf-haupt'); };
+  const anderesTicket = async (nr) => { await klick('.textknopf:text-is("+ Ticket")'); await ziffern(nr); await klick('[role=dialog] .knopf-haupt'); };
   const intern = async (art) => { await klick('.textknopf:text-is("+ Interne Leistung")'); await klick(`[role=dialog] .wahl:text-is("${art}")`); await klick('[role=dialog] .knopf-haupt'); };
   const fertig = async (ergebnis) => { if (ergebnis) { await klick('.knopf-haupt:text-is("Ticket fertig")'); await klick(`[role=dialog] .knopf:text-is("${ergebnis}")`); } else await klick('.knopf-haupt:text-is("Fertig")'); };
   const pause = async () => klick('.knopf:text-is("Pause")');

@@ -6,7 +6,7 @@ export type Zustand = 'feierabend' | 'arbeit' | 'ticket' | 'pause';
 
 export const ZUSTAND_TEXT: Record<Zustand, string> = {
   feierabend: 'Feierabend',
-  arbeit: 'Arbeit',
+  arbeit: 'Arbeit läuft, ohne Ticket',
   ticket: 'Ticket läuft',
   pause: 'Pause',
 };
@@ -53,7 +53,9 @@ export type Aktion =
       /** Arbeitsort, falls dabei eingestempelt wird. */
       ort: Ort;
     }
-  | { art: 'ticketFertig'; ergebnis: Ergebnis | null };
+  | { art: 'ticketFertig'; ergebnis: Ergebnis | null }
+  /** Das Ticket ruht, die Arbeit läuft weiter. */
+  | { art: 'ticketUnterbrechen' };
 
 export class NichtErlaubt extends Error {}
 
@@ -182,6 +184,12 @@ export function planeAktion(lage: Lage, aktion: Aktion, jetzt: number, neueId: (
       }
       ops.push({ tabelle: 'tickets', typ: 'put', wert: ticket });
       neueSitzung(ticket.id);
+      return ops;
+    }
+
+    case 'ticketUnterbrechen': {
+      if (zustand !== 'ticket') throw new NichtErlaubt('Es läuft kein Ticket.');
+      laufendesRuht();
       return ops;
     }
 

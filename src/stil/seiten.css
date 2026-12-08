@@ -240,6 +240,16 @@
   min-height: 64px;
   font-size: 19px;
 }
+.unterbrechen-wahl {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.unterbrechen-wahl p {
+  margin: 0;
+}
 
 .klein {
   font-size: 14px;
@@ -1031,6 +1041,13 @@ a.knopf {
   justify-content: center;
   flex-wrap: wrap;
   gap: 4px 18px;
+}
+/* Drei Links passen auch auf ein schmales iPhone in eine Zeile. */
+.textknopf-reihe.drei {
+  gap: 4px 2px;
+}
+.textknopf-reihe.drei .textknopf {
+  padding: 0 8px;
 }
 
 .zl-balken > .zl-intern,

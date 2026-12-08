@@ -5,10 +5,13 @@ export function TicketFertigBlatt({
   nummer,
   onSchliessen,
   onErgebnis,
+  onUnterbrechen,
 }: {
   nummer: string;
   onSchliessen: () => void;
   onErgebnis: (e: Ergebnis) => void;
+  /** Nicht fertig: Das Ticket ruht, die Arbeit läuft weiter. */
+  onUnterbrechen: () => void;
 }) {
   const knoepfe: [Ergebnis, string][] = [
     ['geloest', 'Gelöst'],
@@ -23,6 +26,12 @@ export function TicketFertigBlatt({
             {text}
           </button>
         ))}
+        <div className="unterbrechen-wahl">
+          <button type="button" className="knopf" onClick={onUnterbrechen}>
+            Nur unterbrechen
+          </button>
+          <p className="neben klein">Du kommst gerade nicht weiter? Das Ticket wartet unter „Ruhend“, du arbeitest weiter und machst später mit einem Tipp daran weiter.</p>
+        </div>
       </div>
     </Blatt>
   );
