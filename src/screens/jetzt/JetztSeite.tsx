@@ -33,6 +33,7 @@ import { IconZahnrad } from '../../ui/Icons';
 import { Kennwerte, saldoKlasse } from '../../ui/Kennwerte';
 import { OrtUmschalter } from '../../ui/OrtUmschalter';
 import { NeuesTicketBlatt, uhr } from './NeuesTicketBlatt';
+import { TicketAendernBlatt } from './TicketAendernBlatt';
 import { TicketFertigBlatt } from './TicketFertigBlatt';
 import { VergessenBlatt } from './VergessenBlatt';
 import { HeuteListe } from './HeuteListe';
@@ -42,7 +43,7 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
   const { heute, roh, kontext, offenerAbschnitt } = useRechnung(g, jetzt);
   const tickets = useTicketLage();
   const { ausfuehren, melden } = useStempel();
-  const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig' | 'verteilen' | 'feierabend'>(null);
+  const [blatt, setBlatt] = useState<null | 'ticket' | 'intern' | 'fertig' | 'verteilen' | 'feierabend' | 'aendern'>(null);
   // Die Wahl gilt nur für den Tag, an dem sie getroffen wurde (die App kann über Nacht offen bleiben).
   const [ortWahlTag, setOrtWahlTag] = useState<{ datum: string; ort: Ort } | null>(null);
   const [ablage, setAblage] = useState<Promise<string | null> | null>(null);
@@ -173,6 +174,9 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
           }}
         />
       )}
+      {blatt === 'aendern' && tickets.laufendesTicket && (
+        <TicketAendernBlatt g={g} ticket={tickets.laufendesTicket} onSchliessen={() => setBlatt(null)} />
+      )}
       {blatt === 'fertig' && tickets.laufendesTicket && (
         <TicketFertigBlatt
           nummer={tickets.laufendesTicket.nummer}
@@ -278,7 +282,12 @@ export function JetztSeite({ g }: { g: Grunddaten }) {
       </p>
       {zustand === 'ticket' && laufendes && (
         <div className="ticket-kopf">
-          <h1 className="ueberschrift">{name(laufendes)}</h1>
+          <h1 className="ueberschrift">
+            <button type="button" className="ticket-titel-knopf" onClick={() => setBlatt('aendern')} aria-label={`${name(laufendes)} ändern`}>
+              {name(laufendes)}
+              <span className="ticket-aendern">ändern</span>
+            </button>
+          </h1>
           {istIntern(laufendes)
             ? laufendes.stichwort && <p className="neben">{laufendes.stichwort}</p>
             : (kategorie(laufendes.kategorieId) || laufendes.stichwort) && (

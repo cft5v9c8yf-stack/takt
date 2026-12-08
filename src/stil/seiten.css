@@ -80,6 +80,24 @@
 .ticket-kopf {
   margin-top: 10px;
 }
+.ticket-titel-knopf {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ticket-aendern {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--link);
+}
 .ticket-kopf .neben {
   margin: 4px 0 0;
 }
