@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "icons": "node scripts/icons.cjs"
+    "icons": "node scripts/icons.cjs",
+    "build:einzeln": "BASE_PATH=./ vite build --outDir dist-einzeln && node scripts/einzeldatei.mjs"
   },
   "dependencies": {
     "@fontsource/literata": "^5.3.0",
