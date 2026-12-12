@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stundenbuch auf dem iPhone</title>
+<meta name="claude:search" content="Ein Rahmen, in dem die Vorschau von Stundenbuch (Zeiterfassung für den Arbeitstag) läuft, mit nachgebildeter iPhone-Tastatur. Man wählt das Modell und hell oder dunkel und bedient die App im Rahmen wie auf dem Gerät.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#0f131a);--ink:light-dark(#1d2330,#e8e3d8);--muted:light-dark(#5d6470,#9aa2af);--chip:light-dark(#ffffff,#1b2230);--line:light-dark(#cfcac0,#2c3748);--on:light-dark(#2e4057,#d9ae00);--on-ink:light-dark(#ffffff,#131a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;font-weight:600;margin:0;flex:1 1 auto}
+.group{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--chip)}
+.group button,.plain{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;min-height:40px;padding:0 12px;cursor:pointer}
+.group button+button{border-left:1px solid var(--line)}
+.group button[aria-pressed=true]{background:var(--on);color:var(--on-ink);font-weight:600}
+.plain{border:1px solid var(--line);border-radius:10px;background:var(--chip)}
+button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+main{flex:1;display:grid;place-items:center;overflow:hidden;padding:12px}
+.stage{position:relative}
+.phone{position:absolute;left:0;top:0;transform-origin:0 0;background:#1a1c20;border-radius:var(--r);padding:var(--bezel);box-shadow:0 0 0 2px #3a3d44,0 24px 60px rgba(0,0,0,.35)}
+.screen{position:relative;width:var(--w);height:var(--h);border-radius:calc(var(--r) - var(--bezel));overflow:hidden;background:#000;display:flex;flex-direction:column}
+.status{flex:none;height:var(--top);display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 38px;font:600 17px/1 -apple-system,Inter,sans-serif;color:var(--sb-ink);background:var(--sb-bg);position:relative}
+.island{position:absolute;left:50%;top:11px;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000}
+.icons{display:flex;gap:6px;align-items:center}
+.icons svg{display:block;fill:currentColor}
+iframe{flex:1;width:100%;border:0;display:block;background:var(--sb-bg)}
+.home{position:absolute;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--sb-ink);opacity:.85;pointer-events:none;z-index:3}
+.se .island,.se .home{display:none}
+.se .phone{padding:60px 14px 70px}
+.se .phone::after{content:"";position:absolute;left:50%;bottom:10px;width:50px;height:50px;margin-left:-25px;border-radius:50%;box-shadow:inset 0 0 0 2px #3a3d44}
+.se .screen{border-radius:3px}
+.se .status{padding:0 12px;font-size:14px}
+footer{padding:6px 16px 10px;color:var(--muted);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:no-preference){.phone{transition:transform .2s ease}.kb{transition:transform .25s ease}}
+
+/* The keyboard, drawn like iOS: it lies over the bottom of the screen. */
+.kb{--kb-bg:#d2d4da;--key:#fdfdfe;--key2:#abb0ba;--key-ink:#111;--bar:rgba(250,250,252,.92);position:absolute;left:0;right:0;bottom:0;z-index:2;transform:translateY(105%);font-family:-apple-system,"SF Pro Text",Inter,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kb.dark{--kb-bg:#2c2c2f;--key:#6c6c70;--key2:#47474b;--key-ink:#fff;--bar:rgba(60,60,64,.92)}
+.kb.up{transform:none}
+.kb-bar{display:flex;align-items:center;height:52px;margin:0 8px 6px;padding:0 6px;border-radius:26px;background:var(--bar);color:var(--key-ink);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.kb-bar span{flex:1}
+.kb-bar button,.kb-keys button{appearance:none;border:0;font:inherit;color:var(--key-ink);cursor:pointer;padding:0}
+.kb-bar button{background:transparent;width:52px;height:44px;display:grid;place-items:center}
+.kb-bar svg{stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kb-bar button[disabled]{opacity:.35}
+.kb-keys{background:var(--kb-bg);border-radius:26px 26px 0 0;padding:8px 3px 0}
+.row{display:flex;gap:6px;padding:0 3px;margin-bottom:11px}
+.row button{flex:1;height:44px;border-radius:9px;background:var(--key);font-size:23px;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.row button.fn{background:var(--key2);font-size:16px}
+.row button.wide{flex:1.45}
+.row button.space{flex:5.2;font-size:16px}
+.row button.ret{flex:2.3;font-size:16px}
+.row button.mode{flex:2.3;font-size:16px}
+.row button.down{background:var(--key2)}
+.row button.fn.down{background:var(--key)}
+.row i{flex:.5}
+.num .row{gap:7px;margin-bottom:7px}
+.num .row button{height:48px;font-size:26px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.num .row button small{font-size:10px;font-weight:600;letter-spacing:2px;margin-top:2px}
+.num .row button.blank{background:transparent;box-shadow:none}
+.kb-foot{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 22px 8px;color:var(--key-ink)}
+.kb-foot svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.se .kb-foot{height:8px;padding:0}.se .kb-foot svg{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stundenbuch auf dem iPhone</h1>
+  <div class="group" role="group" aria-label="Modell" id="models"></div>
+  <div class="group" role="group" aria-label="Erscheinungsbild" id="themes"></div>
+  <button type="button" class="plain" id="reload">Neu laden</button>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <div class="phone" id="phone">
+      <div class="screen">
+        <div class="status"><span id="clock">9:41</span><span class="island" aria-hidden="true"></span>
+          <span class="icons" aria-hidden="true">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.4 1.4a4.5 4.5 0 0 0-6.4 0zM1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.4 1.4a7.6 7.6 0 0 0-10.8 0z"/></svg>
+            <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" opacity=".5"/></svg>
+          </span>
+        </div>
+        <iframe id="app" src="app.html" title="Stundenbuch Vorschau"></iframe>
+        <div class="kb" id="kb" aria-hidden="true">
+          <div class="kb-bar">
+            <button type="button" data-k="prev" aria-label="Vorheriges Feld"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 13l6-6 6 6"/></svg></button>
+            <button type="button" data-k="next" aria-label="Nächstes Feld"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 7l6 6 6-6"/></svg></button>
+            <span></span>
+            <button type="button" data-k="done" aria-label="Tastatur schließen"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 11.5l5 5 9-11"/></svg></button>
+          </div>
+          <div class="kb-keys" id="keys"></div>
+        </div>
+        <span class="home" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>Die Vorschau des Stundenbuchs. Einträge bleiben nur in diesem Fenster.</footer>
+<script>
+{
+  const MODELS = [
+    { id: 'se', name: 'SE', w: 375, h: 667, top: 20, r: 44, bezel: 14 },
+    { id: '17', name: '17', w: 402, h: 874, top: 62, r: 60, bezel: 12 },
+    { id: 'air', name: 'Air', w: 420, h: 912, top: 62, r: 62, bezel: 10 },
+    { id: 'max', name: '17 Pro Max', w: 440, h: 956, top: 62, r: 62, bezel: 12 },
+  ];
+  const THEMES = [
+    { id: 'auto', name: 'Automatisch' },
+    { id: 'light', name: 'Hell' },
+    { id: 'dark', name: 'Dunkel' },
+  ];
+  // Keys: a plain character, or one of the words below.
+  const LETTERS = [
+    ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä'],
+    ['shift', '|', 'y', 'x', 'c', 'v', 'b', 'n', 'm', '|', 'back'],
+    ['123', 'space', 'return'],
+  ];
+  const SIGNS = [
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+    ['-', '/', ':', ';', '(', ')', '€', '&', '@', '"'],
+    ['|', '.', ',', '?', '!', "'", '%', '+', '|', 'back'],
+    ['ABC', 'space', 'return'],
+  ];
+  const DIGITS = [
+    [['1', ''], ['2', 'ABC'], ['3', 'DEF']],
+    [['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO']],
+    [['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']],
+    [[',', ''], ['0', ''], ['back', '']],
+  ];
+  const BACK = '<svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 2h15a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 23 18H8l-7-8z"/><path d="M12 6.5l7 7m0-7l-7 7" stroke-linecap="round"/></svg>';
+  const SHIFT = (on) => `<svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="${on ? 'currentColor' : 'none'}"><path d="M11 2.5l8.5 9H15v8H7v-8H2.5z"/></svg>`;
+  const FOOT = '<div class="kb-foot"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/><path d="M8 15.5c2.6 3 7.4 3 10 0" stroke-linecap="round"/></svg><svg width="22" height="26" viewBox="0 0 22 26"><rect x="7" y="2" width="8" height="14" rx="4"/><path d="M3.5 12a7.5 7.5 0 0 0 15 0M11 19.5V24M7 24h8" stroke-linecap="round"/></svg></div>';
+
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) || d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  let model = store.get('hh-iphone-model', '17');
+  if (!MODELS.some((m) => m.id === model)) model = '17';
+  let theme = store.get('hh-iphone-theme', 'auto');
+  const phone = document.getElementById('phone');
+  const stage = document.getElementById('stage');
+  const main = document.querySelector('main');
+  const app = document.getElementById('app');
+  const kb = document.getElementById('kb');
+  const keys = document.getElementById('keys');
+
+  const buttons = (el, list, current, pick) => {
+    el.innerHTML = list.map((x) => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === current}">${x.name}</button>`).join('');
+    el.onclick = (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
+  };
+
+  const dark = () => theme === 'dark' || (theme === 'auto' && (document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)));
+
+  // ------------------------------------------------------------ the keyboard
+  const NOT_TYPED = ['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file', 'image', 'date', 'month', 'time', 'datetime-local', 'week', 'hidden'];
+  const appDoc = () => { try { return app.contentDocument; } catch { return null; } };
+  const typing = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !NOT_TYPED.includes(el.type))) && !el.disabled && !el.readOnly;
+  // The way the app asked for its keyboard, kept before the phone's own keyboard is switched off.
+  const wants = (el) => (el.dataset.kbMode ?? el.getAttribute('inputmode') ?? '');
+  const digits = (el) => ['decimal', 'numeric'].includes(wants(el)) || ['number', 'tel'].includes(el.type);
+
+  let field = null, layer = 'letters', shift = false, hideTimer = 0, watch = 0;
+  let vv = null;
+
+  const paintTheme = () => {
+    const d = dark();
+    phone.style.setProperty('--sb-bg', d ? '#131a26' : '#f6f4ef');
+    phone.style.setProperty('--sb-ink', d ? '#e8e3d8' : '#1d2330');
+    kb.classList.toggle('dark', d);
+    const doc = appDoc();
+    if (!doc) return;
+    if (theme === 'auto') delete doc.documentElement.dataset.theme;
+    else doc.documentElement.dataset.theme = theme;
+  };
+
+  const drawKeys = () => {
+    const d = field && digits(field);
+    keys.className = 'kb-keys' + (d ? ' num' : '');
+    if (d) {
+      keys.innerHTML = DIGITS.map((row) => `<div class="row">${row.map(([k, sub]) =>
+        k === 'back' ? `<button type="button" class="blank" data-k="back" aria-label="Löschen">${BACK}</button>`
+          : `<button type="button"${k === ',' ? ' class="blank"' : ''} data-k="${k}">${k}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`).join('') + '<div style="height:30px"></div>';
+      return;
+    }
+    const rows = layer === 'letters' ? LETTERS : SIGNS;
+    keys.innerHTML = rows.map((row) => `<div class="row">${row.map((k) => {
+      if (k === '|') return '<i></i>';
+      if (k === 'shift') return `<button type="button" class="fn wide" data-k="shift" aria-label="Umschalt">${SHIFT(shift)}</button>`;
+      if (k === 'back') return `<button type="button" class="fn wide" data-k="back" aria-label="Löschen">${BACK}</button>`;
+      if (k === '123' || k === 'ABC') return `<button type="button" class="fn mode" data-k="${k}">${k}</button>`;
+      if (k === 'space') return '<button type="button" class="space" data-k="space">Leerzeichen</button>';
+      if (k === 'return') return `<button type="button" class="fn ret" data-k="return">${field?.enterKeyHint === 'done' ? 'Fertig' : field?.enterKeyHint === 'search' ? 'Suchen' : 'Return'}</button>`;
+      const c = shift ? k.toUpperCase() : k;
+      return `<button type="button" data-k="${c}">${c}</button>`;
+    }).join('')}</div>`).join('') + FOOT;
+  };
+
+  const kbHeight = () => (kb.classList.contains('up') ? kb.offsetHeight : 0);
+
+  // iOS keeps the page as it is and shrinks only the visual viewport: the app learns of the keyboard from it.
+  const fakeViewport = (win) => {
+    vv = new win.EventTarget();
+    Object.defineProperties(vv, {
+      width: { get: () => win.innerWidth },
+      height: { get: () => win.innerHeight - kbHeight() },
+      offsetTop: { get: () => 0 },
+      offsetLeft: { get: () => 0 },
+      pageTop: { get: () => win.scrollY },
+      pageLeft: { get: () => win.scrollX },
+      scale: { get: () => 1 },
+    });
+    try { Object.defineProperty(win, 'visualViewport', { configurable: true, get: () => vv }); } catch {}
+  };
+
+  const moved = () => {
+    const doc = appDoc();
+    if (!vv || !doc) return;
+    vv.dispatchEvent(new doc.defaultView.Event('resize'));
+    // Then, like iOS, scroll the page so that the field is above the keyboard.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!field) return;
+      const r = field.getBoundingClientRect();
+      const limit = vv.height - 16;
+      if (r.bottom > limit) doc.defaultView.scrollBy(0, r.bottom - limit);
+      else if (r.top < 8) doc.defaultView.scrollBy(0, r.top - 8);
+    }));
+  };
+
+  const fields = () => {
+    const doc = appDoc();
+    if (!doc) return [];
+    return [...doc.querySelectorAll('input,textarea,select')].filter((el) => (typing(el) || el.tagName === 'SELECT') && el.getClientRects().length);
+  };
+  const setArrows = () => {
+    const all = fields(), i = all.indexOf(field);
+    kb.querySelector('[data-k=prev]').disabled = i <= 0;
+    kb.querySelector('[data-k=next]').disabled = i < 0 || i >= all.length - 1;
+  };
+
+  const hide = () => {
+    clearInterval(watch);
+    field = null;
+    if (kb.classList.contains('up')) {
+      kb.classList.remove('up');
+      moved();
+    }
+  };
+
+  const show = (el) => {
+    clearTimeout(hideTimer);
+    const again = field === el;
+    field = el;
+    if (!again) {
+      layer = 'letters';
+      shift = !digits(el) && el.value === '' && el.type !== 'email' && el.getAttribute('autocapitalize') !== 'none';
+    }
+    drawKeys();
+    setArrows();
+    if (!kb.classList.contains('up')) {
+      kb.classList.add('up');
+      moved();
+    }
+    clearInterval(watch);
+    // A field that disappears with its window sends no focusout: look now and then.
+    watch = setInterval(() => { if (!typing(appDoc()?.activeElement)) hide(); }, 300);
+  };
+
+  const keydown = (key) => {
+    const win = appDoc().defaultView;
+    const go = field.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    field.dispatchEvent(new win.KeyboardEvent('keyup', { key, bubbles: true }));
+    return go;
+  };
+
+  // Writes as the phone does: the value changes, then an input event tells the app (React reads it there).
+  const write = (text, erase) => {
+    const win = appDoc().defaultView, v = field.value;
+    let s = null, e = null;
+    try { s = field.selectionStart; e = field.selectionEnd; } catch {}
+    if (s === null || s === undefined) s = e = v.length;
+    if (erase && s === e) {
+      if (s === 0) return;
+      s -= 1;
+    }
+    const next = v.slice(0, s) + (erase ? '' : text) + v.slice(e);
+    const proto = field.tagName === 'TEXTAREA' ? win.HTMLTextAreaElement.prototype : win.HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(field, next);
+    const caret = s + (erase ? 0 : text.length);
+    try { field.setSelectionRange(caret, caret); } catch {}
+    field.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: erase ? 'deleteContentBackward' : 'insertText', data: erase ? null : text }));
+  };
+
+  const press = (k) => {
+    if (k === 'done') { field?.blur(); return; }
+    if (k === 'prev' || k === 'next') {
+      const all = fields(), i = all.indexOf(field);
+      all[i + (k === 'prev' ? -1 : 1)]?.focus();
+      return;
+    }
+    if (!field) return;
+    if (k === 'shift') { shift = !shift; drawKeys(); return; }
+    if (k === '123' || k === 'ABC') { layer = k === '123' ? 'signs' : 'letters'; drawKeys(); return; }
+    if (k === 'back') { if (keydown('Backspace')) write('', true); return; }
+    if (k === 'return') {
+      if (!keydown('Enter')) return;
+      if (field.tagName === 'TEXTAREA') write('\n');
+      else if (field.form) field.form.requestSubmit();
+      else field.blur();
+      return;
+    }
+    const c = k === 'space' ? ' ' : k;
+    if (keydown(c)) write(c);
+    if (shift && layer === 'letters') { shift = false; drawKeys(); }
+    // After a sentence ends the next letter is a capital, as on the phone.
+    if (k === 'space' && /[.!?]\s$/.test(field?.value ?? '')) { shift = true; drawKeys(); }
+  };
+
+  // Keys act at once and keep the focus in the app.
+  kb.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const b = e.target.closest('[data-k]');
+    if (!b || b.disabled) return;
+    b.classList.add('down');
+    setTimeout(() => b.classList.remove('down'), 110);
+    press(b.dataset.k);
+  });
+  kb.addEventListener('mousedown', (e) => e.preventDefault());
+
+  const attach = () => {
+    const doc = appDoc();
+    if (!doc || doc.documentElement.dataset.kbAttached || !doc.body) return;
+    doc.documentElement.dataset.kbAttached = '1';
+    fakeViewport(doc.defaultView);
+    // Like on the phone: no scroll bar beside the page.
+    const st = doc.createElement('style');
+    st.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}';
+    doc.head.appendChild(st);
+    // The device's own keyboard (on an iPad) stays down: this one takes its place.
+    const quiet = () => doc.querySelectorAll('input,textarea').forEach((el) => {
+      if (!typing(el) || el.dataset.kbMode !== undefined) return;
+      el.dataset.kbMode = el.getAttribute('inputmode') ?? '';
+      el.setAttribute('inputmode', 'none');
+    });
+    quiet();
+    const calm = new MutationObserver(quiet);
+    calm.observe(doc.body, { childList: true, subtree: true });
+    doc.addEventListener('focusin', (e) => { if (typing(e.target)) show(e.target); });
+    doc.addEventListener('focusout', () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { if (!typing(doc.activeElement)) hide(); }, 80);
+    });
+    if (typing(doc.activeElement)) show(doc.activeElement);
+    paintTheme();
+  };
+
+  // ------------------------------------------------------------ the phone
+  const fit = () => {
+    const m = MODELS.find((x) => x.id === model);
+    stage.className = 'stage' + (m.id === 'se' ? ' se' : '') + (m.pad ? ' pad' : '');
+    phone.style.setProperty('--w', m.w + 'px');
+    phone.style.setProperty('--h', m.h + 'px');
+    phone.style.setProperty('--top', m.top + 'px');
+    phone.style.setProperty('--r', m.r + 'px');
+    phone.style.setProperty('--bezel', m.bezel + 'px');
+    const fw = phone.offsetWidth, fh = phone.offsetHeight;
+    const s = Math.min(1, (main.clientWidth - 24) / fw, (main.clientHeight - 24) / fh);
+    phone.style.transform = `scale(${s})`;
+    stage.style.width = fw * s + 'px';
+    stage.style.height = fh * s + 'px';
+    if (field) moved();
+  };
+
+  const render = () => {
+    buttons(document.getElementById('models'), MODELS, model, (id) => { model = id; store.set('hh-iphone-model', id); render(); });
+    buttons(document.getElementById('themes'), THEMES, theme, (id) => { theme = id; store.set('hh-iphone-theme', id); render(); });
+    fit();
+    paintTheme();
+  };
+
+  const tick = () => {
+    const d = new Date();
+    document.getElementById('clock').textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+
+  app.addEventListener('load', () => { hide(); attach(); });
+  // The app may have loaded before this script ran.
+  if (appDoc()?.readyState === 'complete' && appDoc().location.pathname.endsWith('app.html')) attach();
+  document.getElementById('reload').onclick = () => { hide(); app.src = 'app.html'; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(main);
+  const themeWatch = new MutationObserver(paintTheme);
+  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+  tick();
+  setInterval(tick, 15000);
+  render();
+}
+</script>
+</body>
+</html>

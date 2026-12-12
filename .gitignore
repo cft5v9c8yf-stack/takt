@@ -8,3 +8,4 @@ coverage
 # Testbilder gehören nicht ins Repository
 /*.png
 /*.pdf
+dist-einzeln
